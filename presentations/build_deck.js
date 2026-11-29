@@ -33,7 +33,9 @@ for (const [index, scene] of scenes.entries()) {
     if (node.type === "text") {
       slide.addText(node.value, {
         ...geometry(x, y, w, h), fontFace: "Golos Text", fontSize: size / 2,
-        color, bold: node.weight === "Bold", margin: 0, valign: "top", breakLine: false
+        color, bold: node.weight === "Bold", margin: 0, valign: "top", breakLine: false,
+        hyperlink: typeof node.link === "string" ? { url: node.link, color, underline: false }
+          : node.link ? { slide: node.link, color, underline: false } : undefined
       });
     } else if (node.type === "image") {
       slide.addImage({ path: assets(node.asset), ...imageGeometry(node) });
@@ -57,13 +59,15 @@ const manuscript = pages.map((page, index) => [
   `## ${String(index + 1).padStart(2, "0")}. ${page.title.replaceAll("\n", " ")}`,
   page.lead, page.body,
   ...(page.items || []).map((item) => {
-    const values = icons[item[0]] || page.kind === "photos" ? item.slice(1) : item;
+    if (page.kind === "sources") return `- [${item[0]}](${item[1]})`;
+    if (page.kind === "photos") return `- **${item[1]}** [${item[2]}](${item[3]})`;
+    const values = icons[item[0]] ? item.slice(1) : item;
     return `- **${values[0]}** ${values.slice(1).join(". ").replaceAll("..", ".")}`.trim();
   }),
   page.asset && `![Иллюстрация](assets/${page.asset})`,
   ...(page.kind === "photos" ? page.items.map(([asset, title]) => `![${title}](assets/${asset})`) : []),
   page.notes && `**Для выступления.** ${page.notes}`,
-  `_Источник — ${page.source}._`
+  page.url ? `[${page.source}](${page.url})` : `_${page.source}_`
 ].filter(Boolean).join("\n\n"));
 
 fs.writeFileSync(path.join(__dirname, "slides.md"),

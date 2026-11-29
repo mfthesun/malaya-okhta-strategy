@@ -109,18 +109,21 @@ def scale_bar(ax, loc=SCALE_LOC, frac=SCALE_FRAC, segments=4, fontsize=7.5):
                 path_effects=HALO, zorder=21)
 
 
-def north_arrow(ax, crs=32636, loc=NORTH_LOC, size=0.07, fontsize=10):
-    """Истинный север по направлению локального меридиана."""
+def north_arrow(ax, crs=32636, loc=NORTH_LOC, size=0.07, fontsize=10, grid=False):
+    """Стрелка истинного севера или вертикальная стрелка сеточного севера."""
     x0, x1 = ax.get_xlim()
     y0, y1 = ax.get_ylim()
     w, h = x1 - x0, y1 - y0
     L = size * h
     bx, by = x0 + loc[0] * w, y0 + loc[1] * h
-    to_geo = Transformer.from_crs(crs, 4326, always_xy=True)
-    to_map = Transformer.from_crs(4326, crs, always_xy=True)
-    lon, lat = to_geo.transform(bx, by)
-    north_lon, north_lat, _ = Geod(ellps="WGS84").fwd(lon, lat, 0, L)
-    nx, ny = to_map.transform(north_lon, north_lat)
+    if grid:
+        nx, ny = bx, by + L
+    else:
+        to_geo = Transformer.from_crs(crs, 4326, always_xy=True)
+        to_map = Transformer.from_crs(4326, crs, always_xy=True)
+        lon, lat = to_geo.transform(bx, by)
+        north_lon, north_lat, _ = Geod(ellps="WGS84").fwd(lon, lat, 0, L)
+        nx, ny = to_map.transform(north_lon, north_lat)
     ax.add_patch(FancyArrow(bx, by, nx - bx, ny - by, width=L * 0.12, head_width=L * 0.42, head_length=L * 0.45,
                             length_includes_head=True, color=INK, zorder=20, path_effects=HALO))
     ax.text(nx, ny + L * 0.25, "С", ha="center", va="bottom", fontsize=fontsize, fontweight="bold",
@@ -175,6 +178,35 @@ def finish(fig, ax, extent, handles, title="Условные обозначен�
         fig.legend(handles=handles, loc="upper left", bbox_to_anchor=LEGEND_ANCHOR, frameon=False, fontsize=8,
                    title=_wrap(title, TITLE_WRAP), title_fontsize=9, alignment="left", labelspacing=0.7,
                    handlelength=2.2)
+
+
+def atlas_finish(fig, ax, extent, handles, credit):
+    """Общая плашка масштаба и легенды внутри рамки, вне поля с геометрией."""
+    ax._maptools_rect = (0.025, 0.173, 0.95, 0.803)
+    set_extent(ax, *extent)
+    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    basemap(ax, style="gray", alpha=1.0)
+    ax.set_xlim(xlim); ax.set_ylim(ylim)
+    north_arrow(ax, loc=(0.051, 0.86), fontsize=12, grid=True)
+    x0, x1 = ax.get_xlim()
+    fraction = ax.get_position().width / (x1 - x0)
+    meters = max(d for d in (50, 100, 200, 500, 1000, 2000, 5000) if d * fraction <= 0.21)
+    left, base, height = 0.042, 0.09, 0.013
+    for half in range(2):
+        fig.add_artist(Rectangle((left + half * meters * fraction / 2, base),
+                                 meters * fraction / 2, height, transform=fig.transFigure,
+                                 facecolor=INK if half == 0 else SURFACE, edgecolor=INK, lw=0.65))
+    unit = f"{meters // 1000} км" if meters >= 1000 else f"{meters} м"
+    fig.text(left, base + 0.022, "0", fontsize=11, ha="center")
+    fig.text(left + meters * fraction, base + 0.022, unit, fontsize=11, ha="center")
+    fig.add_artist(Rectangle((0.025, 0.016), 0.95, 0.96, transform=fig.transFigure,
+                             fill=False, edgecolor="#c6d3e2", linewidth=0.8, zorder=50))
+    fig.add_artist(plt.Line2D([0.025, 0.975], [0.173, 0.173], transform=fig.transFigure,
+                              color="#c6d3e2", lw=0.65))
+    fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.285, 0.102),
+               frameon=False, fontsize=9.8, ncol=3 if len(handles) > 4 else 2,
+               columnspacing=0.95, handletextpad=0.45, handlelength=1.35)
+    fig.text(0.042, 0.034, credit, fontsize=8, color=MUTED)
 
 
 def no_yo(fig):

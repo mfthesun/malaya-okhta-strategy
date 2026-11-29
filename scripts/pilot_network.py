@@ -108,6 +108,16 @@ def main():
     gpd.GeoDataFrame(rows, crs=CRS).to_crs(4326).to_file(
         PROC / "pilot_routes.geojson", driver="GeoJSON")
 
+    library_path = nx.shortest_path(graph, anchors["metro"], anchors["library"], weight="length_meter")
+    library_line = LineString([coords[n] for n in library_path])
+    stairs = [graph[a][b]["geometry"] for a, b in zip(library_path, library_path[1:])
+              if graph[a][b]["tags"]["highway"] == "steps"]
+    assert stairs and library_line.is_valid
+    library_features = [{"key": "path", "length_m": round(library_line.length), "geometry": library_line}]
+    library_features.extend({"key": "stairs", "geometry": step} for step in stairs)
+    gpd.GeoDataFrame(library_features, crs=CRS).to_crs(4326).to_file(
+        PROC / "pilot_library.geojson", driver="GeoJSON")
+
     origins = {"metro": anchors["metro"], "library": anchors["library"]}
     # Сохраняем узловую связность OSM при преобразовании в UrbanGraph.
     component = set().union(*(nx.node_connected_component(graph, n) for n in origins.values()))

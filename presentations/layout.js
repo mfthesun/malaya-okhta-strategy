@@ -6,10 +6,15 @@ const C = {
   amber: "914D20", green: "30714D", greenPale: "E5F1E8", amberPale: "F3E8D9"
 };
 
+const tabs = ["Район", "Диагностика", "Концепция", "Мероприятия", "Реализация"];
+const anchors = tabs.map((_, section) => deck.findIndex((p) => p.section === section && p.kind !== "cover" && p.kind !== "team"));
+const shortWords = /(?<![\p{L}\p{N}])(?:в|во|к|ко|с|со|о|об|от|из|до|на|по|за|у|и|а|но|не|ни|для|при|под|над|без|или) +(?=[\p{L}\p{N}«])/giu;
+
 module.exports = deck.map((page, index) => {
   const art = [];
-  const t = (value, x, y, w, h, size, weight = "Regular", color = C.ink) =>
-    art.push({ type: "text", value, x, y, w, h, size, weight, color });
+  const t = (value, x, y, w, h, size, weight = "Regular", color = C.ink, link) =>
+    art.push({ type: "text", value: value.replace(shortWords, (word) => word.trimEnd() + "\u00a0"),
+      x, y, w, h, size, weight, color, link });
   const box = (x, y, w, h, color) => art.push({ type: "box", x, y, w, h, color });
   const line = (x, y, x2, y2, color = C.rule, width = 2) =>
     art.push({ type: "line", x, y, x2, y2, color, width });
@@ -20,88 +25,140 @@ module.exports = deck.map((page, index) => {
   const dot = (x, y, size, color) => art.push({ type: "dot", x, y, size, color });
   const paragraph = (value, x, y, w, h, size = 42) => t(value, x, y, w, h, size, "Regular", C.body);
 
-  if (page.kind === "cover" || page.kind === "closing") {
+  if (page.kind === "cover") {
+    box(0, 0, 1920, 1080, C.ink);
+    t(page.title, 84, 55, 1760, 121, 102, "Bold", C.white);
+    t(page.lead, 89, 189, 1730, 86, 60, "Bold", C.white);
+    image(page.asset, 84, 306, 1752, 635, "FILL");
+    t(page.body, 86, 982, 833, 64, 37, "Regular", "D7E5F4");
+    t(page.source, 955, 997, 881, 45, 22, "Regular", "D7E5F4", page.url);
+    return { title: page.title, art };
+  }
+
+  if (page.kind === "closing") {
     box(0, 0, 1920, 1080, C.ink);
     image(page.asset, 960, 0, 960, 1080, "FILL");
-    if (page.kind === "cover") {
-      t(page.title, 84, 76, 805, 122, 96, "Bold", C.white);
-      line(84, 219, 874, 219, "8BBDEB", 3);
-      t(page.lead, 84, 263, 840, 395, 108, "Bold", C.white);
-      t(page.body, 84, 728, 800, 150, 43, "Regular", "D7E5F4");
-    } else {
-      t(page.title, 84, 76, 840, 290, 116, "Bold", C.white);
-      t(page.lead, 84, 391, 805, 70, 42, "Bold", "B8D8FC");
-      page.items.forEach(([glyph, title], i) => {
-        const y = 519 + 113 * i;
-        icon(glyph, 86, y + 3, 46, "A7D2FC");
-        t(title, 157, y, 715, 74, 39, "Regular", C.white);
-        line(84, y + 77, 875, y + 77, "526E8A");
-      });
-    }
-    t(page.source, 84, 983, 836, 72, 23, "Regular", "D7E5F4");
+    t(page.title, 84, 76, 840, 290, 116, "Bold", C.white);
+    t(page.lead, 84, 391, 805, 70, 42, "Bold", "B8D8FC");
+    page.items.forEach(([glyph, title], i) => {
+      const y = 519 + 113 * i;
+      icon(glyph, 86, y + 3, 46, "A7D2FC");
+      t(title, 157, y, 715, 74, 39, "Regular", C.white);
+      line(84, y + 77, 875, y + 77, "526E8A");
+    });
+    t(page.source, 84, 983, 836, 72, 23, "Regular", "D7E5F4", page.url);
     return { title: page.title, art };
   }
 
   box(0, 0, 1920, 1080, C.paper);
-  t(page.title, 84, 55, 1538, 145, page.title.length > 43 ? 59 : 74, "Bold");
-  image("itmo.png", 1694, 59, 142, 57);
+  tabs.forEach((section, i) => {
+    const x = 84 + i * 254;
+    const active = i === page.section;
+    t(section, x, 26, 243, 35, 27, active ? "Bold" : "Regular", active ? C.blue : C.muted, anchors[i] + 1);
+    line(x, 66, x + 237, 66, active ? C.blue : C.rule, active ? 4 : 2);
+  });
+  t(page.title, 84, 94, 1750, 111, page.title.length > 41 ? 62 : 70, "Bold");
+  image("itmo.png", 1694, 28, 142, 57);
   line(84, 1013, 1836, 1013);
-  t(page.source, 84, 1030, 1705, 35, 23, "Regular", C.muted);
+  t(page.source, 84, 1030, 1705, 35, 23, "Regular", C.muted, page.url);
   t(String(index + 1).padStart(2, "0"), 1790, 1028, 46, 37, 25, "Bold", C.blue);
 
   function mapFrame() {
     image(page.asset, 84, 211, 1120, 784);
-    line(1242, 212, 1242, 991);
+    line(1238, 212, 1238, 991);
   }
 
   if (page.kind === "locator") {
     mapFrame();
-    t(page.lead, 1281, 231, 554, 69, 52, "Bold", C.blue);
-    paragraph(page.body, 1281, 320, 550, 292, 42);
+    t(page.lead, 1281, 231, 554, 73, 47, "Bold", C.blue);
+    paragraph(page.body, 1281, 320, 550, 292, 38);
     page.items.forEach(([glyph, head, body], i) => {
       const y = 636 + i * 170;
       line(1281, y - 18, 1835, y - 18);
       icon(glyph, 1281, y, 40);
-      t(head, 1337, y - 4, 493, 47, 36, "Bold");
+      t(head, 1337, y - 4, 493, 63, 33, "Bold");
       paragraph(body, 1337, y + 50, 495, 124, 31);
     });
   }
 
   if (page.kind === "photos") {
-    paragraph(page.lead, 84, 204, 1630, 110, 39);
-    page.items.forEach(([asset, head, body], i) => {
+    paragraph(page.lead, 84, 218, 1630, 110, 39);
+    page.items.forEach(([asset, head, body, url], i) => {
       const x = 84 + i * 596;
       image(asset, x, 354, 560, 420, "FILL");
-      t(head, x, 802, 560, 58, 35, "Bold");
-      paragraph(body, x, 868, 540, 101, 32);
+      t(head, x, 800, 550, 105, 35, "Bold");
+      t(body, x, 922, 540, 53, 30, "Regular", C.blue, url);
     });
   }
 
-  if (page.kind === "bars" || page.kind === "compare") {
-    const counts = page.kind === "bars";
-    const x = 105, width = 1000, top = 260;
-    const scale = counts ? page.scale : 1000;
-    const ticks = counts ? page.ticks : [0, 250, 500, 750, 1000];
-    const last = counts ? 837 : 786;
-    for (const mark of ticks) {
-      const tx = x + width * mark / scale;
-      line(tx, top + 52, tx, last);
-      t(String(mark), tx - 2, last + 18, 96, 46, 30, "Regular", C.muted);
-    }
-    t(counts ? "Число домов" : "Длина пути, м", x, top, 510, 48, 32, "Bold", C.muted);
+  if (page.kind === "bars") {
+    mapFrame();
+    t(page.lead, 1280, 227, 552, 86, 64, "Bold", C.blue);
+    paragraph(page.body, 1280, 328, 552, 232, 37);
+    const fills = ["96446C", "1D64A8", "348367", "B9712F"];
     page.items.forEach(([label, value], i) => {
-      const y = top + 106 + i * (counts ? 118 : 208);
-      const barWidth = width * parseInt(value, 10) / scale;
-      const color = i === (counts ? 1 : 0) ? C.blue : "6989B0";
-      t(label, x + 12, y - 4, 720, 49, 34, "Bold");
-      box(x, y + 49, barWidth, 44, color);
-      const inside = barWidth > 850;
-      t(value, x + barWidth + (inside ? -112 : 15), y + 51, 107, 42, 34, "Bold", inside ? C.white : C.ink);
+      const y = 583 + i * 97;
+      const width = 340 * Number(value) / page.scale;
+      t(label, 1280, y, 449, 43, 33, "Bold");
+      box(1280, y + 53, width, 19, fills[i]);
+      t(value, 1296 + width, y + 39, 102, 42, 35, "Bold");
     });
-    line(1224, top, 1224, 919);
-    icon(counts ? "building-2" : "footprints", 1281, top + 12, 62);
-    t(page.lead, 1281, top + 118, 540, counts ? 90 : 296, counts ? 70 : 47, "Bold", C.blue);
-    paragraph(page.body, 1281, top + (counts ? 250 : 429), 530, 230, 38);
+  }
+
+  if (["focus", "quarter", "water-map"].includes(page.kind)) {
+    mapFrame();
+    t(page.lead, 1280, 224, 552, 105, 43, "Bold", C.blue);
+    paragraph(page.body, 1280, 341, 550, 269, 37);
+    page.items.forEach(([glyph, head, body], i) => {
+      const y = 635 + i * 170;
+      line(1280, y - 13, 1834, y - 13);
+      icon(glyph, 1280, y, 39);
+      t(head, 1334, y, 483, 57, 34, "Bold");
+      paragraph(body, 1334, y + 55, 487, 112, 31);
+    });
+  }
+
+  if (page.kind === "team") {
+    t(page.lead, 84, 230, 1650, 74, 49, "Bold", C.blue);
+    paragraph(page.body, 84, 331, 1570, 71, 42);
+    page.items.forEach(([name], i) => {
+      const x = i < 3 ? 84 : 946;
+      const y = 496 + i % 3 * 147;
+      line(x, y, x + 763, y, C.rule);
+      t(name, x, y + 25, 755, 86, 55, "Bold");
+    });
+  }
+
+  if (page.kind === "sources") {
+    page.items.forEach(([name, url], i) => {
+      const x = i < 5 ? 84 : 966;
+      const y = 242 + i % 5 * 137;
+      line(x, y, x + 833, y);
+      t(name, x, y + 23, 830, 86, 39, "Bold", C.blue, url);
+    });
+  }
+
+  if (page.kind === "population-fact") {
+    t(page.lead, 90, 270, 1000, 248, 201, "Bold", C.blue);
+    paragraph(page.body, 100, 539, 956, 160, 52);
+    line(1080, 276, 1080, 884);
+    page.items.forEach(([head, body], i) => {
+      const y = 320 + i * 294;
+      t(head, 1140, y, 675, 68, 46, "Bold");
+      paragraph(body, 1142, y + 91, 660, 177, 42);
+    });
+  }
+
+  if (page.kind === "concept") {
+    paragraph(page.lead, 84, 220, 1675, 130, 43);
+    line(220, 479, 1440, 479, C.blue, 5);
+    page.items.forEach(([glyph, head, body], i) => {
+      const x = 84 + i * 596;
+      dot(x + 58, 425, 108, i === 2 ? C.green : C.blue);
+      icon(glyph, x + 84, 451, 56, C.white);
+      t(head, x, 607, 550, 72, 49, "Bold");
+      paragraph(body, x, 709, 528, 221, 40);
+    });
   }
 
   if (page.kind === "demography") {
@@ -123,45 +180,19 @@ module.exports = deck.map((page, index) => {
     paragraph(page.body, 119, 770, 1665, 130, 43);
   }
 
-  if (page.kind === "connections" || page.kind === "program") {
-    const route = page.kind === "connections";
+  if (page.kind === "program") {
     paragraph(page.lead, 84, 220, 1630, 109, 40);
-    if (route) {
-      line(142, 502, 1360, 502, C.river, 8);
-    }
     page.items.forEach(([glyph, head, body], i) => {
       const x = 84 + 596 * i;
       const color = i === 2 ? C.green : C.blue;
-      if (!route) box(x, 417, 560, 387, i === 2 ? C.greenPale : C.pale);
+      box(x, 417, 560, 418, i === 2 ? C.greenPale : C.pale);
       dot(x + 22, 447, 114, color);
       icon(glyph, x + 48, 473, 62, C.white);
       t(head, x + 24, 600, 510, 59, 48, "Bold");
-      paragraph(body, x + 24, 674, 510, 123, 37);
+      paragraph(body, x + 24, 674, 510, 150, 35);
     });
     line(84, 858, 1836, 858);
     paragraph(page.body, 84, 887, 1705, 88, 37);
-  }
-
-  if (page.kind === "population") {
-    const left = 100, width = 1010;
-    t("Число жителей МО Малая Охта", left, 262, 1000, 66, 47, "Bold");
-    const chartY = 748, chartHeight = 355, scale = 50000;
-    for (const tick of [0, 25000, 50000]) {
-      const x = left + width * tick / scale;
-      line(x, chartY - chartHeight, x, chartY + 12);
-      t(tick === 0 ? "0" : String(tick / 1000) + " тыс.", x - (tick ? 38 : 0), chartY + 26, 120, 50, 30, "Regular", C.muted);
-    }
-    page.items.forEach(([year, value], i) => {
-      const y = 426 + i * 148;
-      const w = width * Number(value.replaceAll(" ", "")) / scale;
-      t(year, left + 13, y - 48, 510, 47, 34, "Bold");
-      box(left, y, w, 71, i === 0 ? "547AA9" : C.blue);
-      t(value, left + w - 235, y + 5, 210, 62, 48, "Bold", C.white);
-    });
-    line(1200, 242, 1200, 928);
-    icon("building-2", 1260, 258, 78);
-    t(page.lead, 1260, 371, 552, 233, 50, "Bold");
-    paragraph(page.body, 1260, 643, 552, 248, 38);
   }
 
   if (page.kind === "modules") {
@@ -172,40 +203,6 @@ module.exports = deck.map((page, index) => {
       icon(glyph, 1280, y + 1, 43);
       t(head, 1336, y, 495, 61, 36, "Bold");
       paragraph(body, 1336, y + 66, 495, 102, 35);
-    });
-  }
-
-  if (page.kind === "flow") {
-    paragraph(page.lead, 84, 212, 1475, 150, 47);
-    const [origin, ...destinations] = page.items;
-    const stationX = 1040;
-    line(760, 563, 940, 563, C.blue, 5);
-    line(940, 448, 940, 758, C.blue, 5);
-    line(940, 448, stationX + 37, 448, C.blue, 5);
-    line(940, 758, stationX + 37, 758, C.blue, 5);
-
-    dot(84, 508, 106, C.blue);
-    icon(origin[0], 106, 530, 62, C.white);
-    t(origin[1], 216, 520, 525, 85, 65, "Bold");
-    paragraph(origin[2], 84, 661, 670, 170, 43);
-
-    destinations.forEach(([glyph, head, body], i) => {
-      const y = 402 + i * 310, color = i === 0 ? C.blue : C.green;
-      dot(stationX, y, 90, color);
-      icon(glyph, stationX + 19, y + 19, 52, C.white);
-      t(head, stationX + 120, y - 14, 650, 83, 58, "Bold", color);
-      paragraph(body, stationX + 120, y + 83, 675, 140, 41);
-    });
-  }
-
-  if (page.kind === "routes") {
-    mapFrame();
-    page.items.forEach(([value, head, body], i) => {
-      const y = 225 + i * 255, color = i === 2 ? C.amber : C.blue;
-      if (i) line(1280, y - 22, 1834, y - 22);
-      t(value, 1280, y, 550, 80, 68, "Bold", color);
-      t(head, 1280, y + 89, 550, 54, 40, "Bold");
-      paragraph(body, 1280, y + 148, 550, 99, 34);
     });
   }
 
@@ -246,11 +243,11 @@ module.exports = deck.map((page, index) => {
     t("Проезд для служб", sx + 61, sy + 694, 700, 52, 34, "Bold", C.body);
     paragraph(page.lead, 1270, 238, 565, 153, 38);
     page.items.forEach(([glyph, head, body], i) => {
-      const y = 430 + i * 177;
+      const y = 411 + i * 192;
       line(1270, y - 14, 1837, y - 14);
       icon(glyph, 1270, y, 40);
       t(head, 1323, y, 510, 53, 34, "Bold");
-      paragraph(body, 1323, y + 56, 510, 108, 34);
+      paragraph(body, 1323, y + 56, 510, 126, 33);
     });
   }
 
@@ -258,34 +255,19 @@ module.exports = deck.map((page, index) => {
     mapFrame();
     icon("map-pin", 1280, 243, 49);
     t(page.lead, 1345, 246, 480, 120, 42, "Bold", C.blue);
-    paragraph(page.body, 1280, 391, 552, 244, 42);
+    paragraph(page.body, 1280, 391, 552, 256, 37);
     page.items.forEach(([glyph, head], i) => {
       const y = 684 + i * 128;
       line(1280, y - 14, 1835, y - 14);
       icon(glyph, 1280, y + 13, 43);
-      t(head, 1340, y + 14, 485, 99, 38, "Bold");
-    });
-  }
-
-  if (page.kind === "precedents") {
-    box(84, 218, 1752, 77, C.ink);
-    t("Что сработало", 155, 235, 715, 54, 38, "Bold", C.white);
-    t("Как применить на Малой Охте", 1010, 235, 762, 54, 38, "Bold", C.white);
-    page.items.forEach(([glyph, place, method, application], i) => {
-      const y = 331 + i * 315;
-      icon(glyph, 106, y + 13, 64);
-      t(place, 192, y, 678, 119, 51, "Bold", C.blue);
-      paragraph(method, 192, y + 151, 654, 125, 43);
-      icon("arrow-right", 894, y + 87, 60);
-      paragraph(application, 1010, y + 63, 762, 212, 46);
-      line(84, y + 292, 1836, y + 292);
+      t(head, 1340, y + 14, 485, 107, 34, "Bold");
     });
   }
 
   if (page.kind === "matrix") {
     const xs = [102, 364, 1020];
     box(84, 214, 1752, 75, C.ink);
-    ["Где работаем", "Кто отвечает", "Первый шаг"].forEach((meta, i) =>
+    ["Где", "Что проверить", "Что сделать"].forEach((meta, i) =>
       t(meta, xs[i], 229, [250, 602, 775][i], 53, 36, "Bold", C.white));
     page.items.forEach(([glyph, place, owner, action], i) => {
       const y = 289 + i * 217;

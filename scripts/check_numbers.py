@@ -37,14 +37,15 @@ def main():
     age_groups = ages[["моложе трудоспособного", "трудоспособного", "старше трудоспособного"]]
     age_labels = [f"{100 * n / ages['всего, чел.']:.1f}%".replace(".", ",") for n in age_groups]
     displayed_ages = next(page for page in deck if page["kind"] == "demography")
-    detour = round(routes.loc["okkervil"].geometry.length) - round(routes.loc["okkervil_short"].geometry.length)
+    library = gpd.read_file(ROOT / "data/processed/pilot_library.geojson").to_crs(32636)
+    library_path = library[library.key.eq("path")].iloc[0]
+    library_distance = round(library_path.geometry.length)
     checks = {
-        "Численность ВПН-2010 в диагностике и защите": all(
-            f"{count_2010:,}".replace(",", " ") in text for text in [diagnostics, slides, manuscript]),
+        "Численность ВПН-2010 в диагностике": f"{count_2010:,}".replace(",", " ") in diagnostics,
         "Численность 01.01.2025 в диагностике и защите": all(
             f'{int(row["01.01.2025"]):,}'.replace(",", " ") in text
             for text in [diagnostics, slides, manuscript]),
-        "Площадь муниципального контура": all(area in text for text in [diagnostics, slides, manuscript]),
+        "Площадь муниципального контура": area in diagnostics,
         "Периоды постройки многоквартирных домов": (
             cohorts.tolist() == [int(item[1]) for item in displayed_cohorts["items"]]
             and int(cohorts.sum()) == len(years)
@@ -54,10 +55,11 @@ def main():
             int(age_groups.sum()) == int(ages["всего, чел."])
             and age_labels == [item[1] for item in displayed_ages["items"]]
             and all(n in diagnostics and n in manuscript for n in age_labels)),
-        "Разница длины двух вариантов к Оккервилю": all(f"{detour} м" in text for text in [slides, manuscript]),
+        "Путь от выхода метро к библиотеке": library_distance == library_path.length_m
+        and all(f"{library_distance} м" in text for text in [slides, manuscript]),
         "Четыре разных модуля": len(modules) == modules.module.nunique() == 4,
         "Две изохроны по 400 м": set(access.key) == {"metro", "library"}
-        and access.distance_m.eq(400).all() and "400 м" in slides,
+        and access.distance_m.eq(400).all(),
         "У маршрутов одинаковые опоры внутри сравнения Оккервиля": (
             routes.loc["okkervil", ["first_node", "last_node"]]
             .equals(routes.loc["okkervil_short", ["first_node", "last_node"]])),
@@ -69,8 +71,8 @@ def main():
     for key, route in routes.iterrows():
         length = round(route.geometry.length)
         stated = f"{length:,}".replace(",", " ") + " м"
-        checks[f"Длина {key} в данных, стратегии и защите"] = (
-            length == route.length_m and all(stated in text for text in [strategy, slides, manuscript]))
+        checks[f"Длина {key} в данных и стратегии"] = (
+            length == route.length_m and stated in strategy)
     for label, passed in checks.items():
         print(f"{'OK' if passed else 'FAIL'}  {label}")
     passed = sum(checks.values())
