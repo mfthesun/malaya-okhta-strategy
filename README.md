@@ -35,6 +35,6 @@ uv pip install --python .venv-blocksnet/bin/python 'blocksnet[torch]==1.0.0a9' \
 .venv/bin/python scripts/check_numbers.py --control
 ```
 
-Последняя команда должна завершиться с кодом 1. Для расчета достаточно зафиксированного в репозитории производного среза OSM. PNG используют подложку Esri. Опция `process.py --refresh-walk` заново выделяет атрибуты из локального файла `data/raw/okhta-2026-11-29.osm`, который не входит в репозиторий. Для пересборки вспомогательного PPTX и сценария слайдов выполнить `npm ci --prefix presentations`, затем `node presentations/build_deck.js`.
+Последняя команда должна завершиться с кодом 1. Для расчета достаточно зафиксированного в репозитории производного среза OSM. PNG используют подложку Esri. Опция `process.py --refresh-walk` заново выделяет атрибуты из локального файла `data/raw/okhta-2026-11-29.osm`, который не входит в репозиторий. Для пересборки вспомогательного PPTX и сценария слайдов выполнить `npm ci --prefix presentations`, затем `node presentations/build_deck.js`. Сборка использует Pillow из проектного окружения `.venv`. Для кликабельных разделов в PDF после экспорта из LibreOffice выполнить `node presentations/link_pdf.js исходный.pdf итоговый.pdf` с доступным модулем `pdf-lib` (он входит в среду Codex).
 
 Карты и исходные дорожные данные содержат сведения OpenStreetMap, © OpenStreetMap contributors, ODbL. [Условия использования OSM](https://www.openstreetmap.org/copyright)

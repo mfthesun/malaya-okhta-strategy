@@ -7,6 +7,8 @@ const C = {
 };
 
 const tabs = ["Район", "Диагностика", "Концепция", "Мероприятия", "Реализация"];
+const tabStarts = ["locator", "population-fact", "concept", "quarter", "matrix"]
+  .map((kind) => deck.findIndex((page) => page.kind === kind) + 1);
 const tabIcons = ["map-pin", "building-2", "route", "signpost", "circle-check"];
 const shortWords = /(?<![\p{L}\p{N}])(?:в|во|к|ко|с|со|о|об|от|из|до|на|по|за|у|и|а|но|не|ни|для|при|под|над|без|или) +(?=[\p{L}\p{N}«])/giu;
 
@@ -19,11 +21,17 @@ module.exports = deck.map((page, index) => {
   const line = (x, y, x2, y2, color = C.rule, width = 2) =>
     art.push({ type: "line", x, y, x2, y2, color, width });
   const image = (asset, x, y, w, h, mode = "FIT") =>
-    art.push({ type: "image", asset, x, y, w, h, mode });
+    art.push({ type: "image", asset, x, y, w, h, mode, radius: asset.endsWith(".jpg") ? 24 : 0 });
   const icon = (name, x, y, size, color = C.blue) =>
     art.push({ type: "icon", name, x, y, size, color });
   const dot = (x, y, size, color) => art.push({ type: "dot", x, y, size, color });
   const paragraph = (value, x, y, w, h, size = 42) => t(value, x, y, w, h, size, "Regular", C.body);
+
+  const iconText = (glyph, head, body, x, y, width, headSize, bodySize, gap) => {
+    icon(glyph, x, y + 3, 36);
+    t(head, x + 55, y, width - 55, gap, headSize, "Bold");
+    paragraph(body, x + 55, y + gap, width - 55, 110, bodySize);
+  };
 
   if (page.kind === "cover") {
     box(0, 0, 1920, 1080, C.ink);
@@ -57,8 +65,8 @@ module.exports = deck.map((page, index) => {
     const active = i === page.section;
     if (active) box(x, 20, 267, 61, "DFEBF9", 20);
     const color = active ? C.blue : C.muted;
-    icon(tabIcons[i], x + 13, 35, 31, color);
-    t(section, x + 57, 33, 208, 39, 28, active ? "Bold" : "Regular", color);
+    icon(tabIcons[i], x + 13, 36, 28, color);
+    t(section, x + 57, 33, 208, 39, 28, active ? "Bold" : "Regular", color, tabStarts[i]);
   });
   t(page.title, 84, 103, 1750, 103, page.title.length > 41 ? 60 : 66, "Bold");
   icon("project-mark", 1582, 30, 48, C.blue);
@@ -79,9 +87,7 @@ module.exports = deck.map((page, index) => {
     page.items.forEach(([glyph, head, body], i) => {
       const y = 636 + i * 170;
       line(1281, y - 18, 1835, y - 18);
-      icon(glyph, 1281, y, 40);
-      t(head, 1337, y - 4, 493, 63, 33, "Bold");
-      paragraph(body, 1337, y + 50, 495, 124, 31);
+      iconText(glyph, head, body, 1281, y, 552, 33, 31, 51);
     });
   }
 
@@ -116,9 +122,7 @@ module.exports = deck.map((page, index) => {
     page.items.forEach(([glyph, head, body], i) => {
       const y = 635 + i * 170;
       line(1280, y - 13, 1834, y - 13);
-      icon(glyph, 1280, y, 39);
-      t(head, 1334, y, 483, 57, 34, "Bold");
-      paragraph(body, 1334, y + 55, 487, 112, 31);
+      iconText(glyph, head, body, 1280, y, 552, 34, 31, 55);
     });
   }
 
@@ -133,8 +137,52 @@ module.exports = deck.map((page, index) => {
     });
   }
 
-  if (page.kind === "yard-render") {
-    [["Снимок двора", page.asset], ["Предлагаемое благоустройство", page.proposal]].forEach(([head, photo], i) => {
+  if (page.kind === "mark") {
+    box(84, 225, 900, 730, C.pale, 24);
+    icon("project-mark", 269, 336, 524);
+    t(page.lead, 1060, 404, 718, 78, 54, "Bold", C.blue);
+    paragraph(page.body, 1060, 503, 718, 260, 46);
+  }
+
+  if (page.kind === "yard-axon") {
+    t("Существующий двор", 84, 224, 515, 57, 35, "Bold");
+    t("Предложение", 682, 224, 515, 57, 35, "Bold", C.blue);
+    t("Игровая площадка", 1290, 224, 540, 57, 35, "Bold", C.blue);
+    image(page.asset, 84, 310, 1198, 415, "FILL");
+    image(page.detail, 1290, 291, 546, 534, "FILL");
+    paragraph(page.body, 84, 894, 1710, 85, 35);
+  }
+
+  if (page.kind === "neva-axon") {
+    [["Проектная аксонометрия", page.asset], ["Существующая набережная", page.photo],
+      ["Опора и указатель", page.detail]].forEach(([head, visual], i) => {
+      const x = 84 + 595 * i;
+      t(head, x, 222, 550, 58, 32, "Bold", i === 1 ? C.ink : C.blue);
+      image(visual, x, 286, 560, 535, "FILL");
+    });
+    page.items.forEach(([number, head, body], i) => {
+      const x = 84 + 893 * i;
+      dot(x, 870, 46, C.ink);
+      t(number, x + 14, 876, 27, 36, 28, "Bold", C.white);
+      t(head, x + 63, 866, 783, 42, 34, "Bold");
+      paragraph(body, x + 63, 917, 783, 76, 29);
+    });
+  }
+
+  if (page.kind === "shore-axon") {
+    image(page.asset, 84, 224, 1135, 727, "FILL");
+    t(page.lead, 1280, 239, 547, 110, 42, "Bold", C.blue);
+    page.items.forEach(([number, head, body], i) => {
+      const y = 418 + 219 * i;
+      dot(1280, y + 2, 46, C.ink);
+      t(number, 1294, y + 7, 27, 38, 28, "Bold", C.white);
+      t(head, 1347, y, 474, 53, 35, "Bold");
+      paragraph(body, 1347, y + 65, 474, 138, 33);
+    });
+  }
+
+  if (["yard-render", "shore-render"].includes(page.kind)) {
+    [[page.kind === "yard-render" ? "Снимок двора" : "Существующая дорожка", page.asset], ["Предлагаемое благоустройство", page.proposal]].forEach(([head, photo], i) => {
       const x = 84 + i * 893;
       t(head, x, 216, 848, 65, 42, "Bold", i ? C.blue : C.ink);
       image(photo, x, 287, 846, 597, "FILL");
@@ -142,7 +190,7 @@ module.exports = deck.map((page, index) => {
     t(page.lead, 84, 913, 1730, 80, 37, "Bold");
   }
 
-  if (page.kind === "shore") {
+  if (["shore", "neva"].includes(page.kind)) {
     mapFrame();
     t(page.lead, 1280, 223, 550, 104, 40, "Bold", C.blue);
     paragraph(page.body, 1280, 333, 550, 156, 33);
@@ -213,7 +261,14 @@ module.exports = deck.map((page, index) => {
       t(head, x + 35, 511, 775, 70, 49, "Bold", color);
       paragraph(body, x + 35, 607, 749, 146, 39);
     });
-    paragraph(page.body, 84, 852, 1690, 112, 40);
+    line(125, 857, 1796, 857, C.rule, 3);
+    [["book-open", "Четыре недели"], ["users", "Занятия в двух форматах"], ["circle-check", "Общая встреча"]]
+      .forEach(([glyph, label], i) => {
+        const x = 84 + i * 595;
+        box(x, 825, 550, 105, C.white, 22);
+        icon(glyph, x + 23, 857, 35);
+        t(label, x + 77, 852, 451, 65, 34, "Bold");
+      });
   }
 
   if (page.kind === "modules") {
@@ -221,9 +276,7 @@ module.exports = deck.map((page, index) => {
     page.items.forEach(([glyph, head, body], i) => {
       const y = 235 + i * 185;
       if (i) line(1281, y - 18, 1834, y - 18);
-      icon(glyph, 1280, y + 1, 43);
-      t(head, 1336, y, 495, 61, 36, "Bold");
-      paragraph(body, 1336, y + 66, 495, 102, 35);
+      iconText(glyph, head, body, 1280, y, 552, 36, 35, 63);
     });
   }
 
@@ -248,9 +301,16 @@ module.exports = deck.map((page, index) => {
     page.items.forEach(([glyph, head, body], i) => {
       const y = 610 + i * 167;
       line(1281, y - 13, 1836, y - 13);
-      icon(glyph, 1281, y + 5, 39);
-      t(head, 1335, y, 494, 50, 34, "Bold");
-      paragraph(body, 1335, y + 55, 487, 102, 32);
+      iconText(glyph, head, body, 1281, y, 552, 34, 32, 55);
+    });
+  }
+
+  if (page.kind === "elements") {
+    page.items.forEach(([asset, head, body], i) => {
+      const x = 84 + 594 * i;
+      image(asset, x, 222, 550, 551, "FILL");
+      t(head, x, 803, 549, 59, 42, "Bold", C.blue);
+      paragraph(body, x, 873, 528, 115, 34);
     });
   }
 
@@ -266,12 +326,12 @@ module.exports = deck.map((page, index) => {
 
   if (page.kind === "matrix") {
     const xs = [102, 364, 1020];
-    box(84, 214, 1752, 75, C.ink);
+    box(84, 214, 1752, 75, C.ink, 22);
     ["Где", "Что проверить", "Что сделать"].forEach((meta, i) =>
       t(meta, xs[i], 229, [250, 602, 775][i], 53, 36, "Bold", C.white));
     page.items.forEach(([glyph, place, owner, action], i) => {
-      const y = 289 + i * 217;
-      box(84, y, 1752, 217, i % 2 === 0 ? C.pale : C.paper);
+      const y = 302 + i * 220;
+      box(84, y, 1752, 207, i % 2 === 0 ? C.pale : "E1EAF5", 22);
       icon(glyph, xs[0], y + 35, 50);
       t(place, xs[0], y + 102, 250, 72, 36, "Bold", C.blue);
       t(owner, xs[1], y + 54, 602, 150, 43, "Bold");
@@ -294,18 +354,18 @@ module.exports = deck.map((page, index) => {
   }
 
   if (page.kind === "metrics") {
-    const cols = [110, 479, 1118];
+    const cols = [110, 424, 1086];
     box(84, 222, 1752, 78, C.ink, 15);
-    ["Что смотрим", "Что есть сейчас", "Цель проекта"].forEach((head, i) =>
-      t(head, cols[i], 239, [360, 610, 660][i], 54, 39, "Bold", C.white));
+    ["Где", "Что проверяем до работ", "Какой результат хотим"].forEach((head, i) =>
+      t(head, cols[i], 239, [270, 610, 660][i], 54, 39, "Bold", C.white));
     page.items.forEach(([place, before, target], i) => {
-      const y = 322 + i * 181;
-      box(84, y, 1752, 147, i % 2 ? "E6EFF8" : C.pale, 18);
-      t(place, cols[0], y + 32, 330, 100, 35, "Bold", C.blue);
-      paragraph(before, cols[1], y + 30, 566, 109, 37);
-      t(target, cols[2], y + 30, 655, 112, 37, "Bold");
+      const y = 312 + i * 147;
+      box(84, y, 1752, 137, i % 2 ? "E6EFF8" : C.pale, 18);
+      t(place, cols[0], y + 18, 284, 109, 34, "Bold", C.blue);
+      paragraph(before, cols[1], y + 15, 613, 113, 32);
+      t(target, cols[2], y + 15, 710, 113, 32, "Bold");
     });
-    paragraph(page.body, 84, 888, 1740, 105, 35);
+    paragraph(page.body, 84, 913, 1740, 90, 32);
   }
 
   return { title: page.title, art };

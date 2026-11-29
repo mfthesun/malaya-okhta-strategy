@@ -69,10 +69,9 @@ def main():
         "Возрастные доли по Петербургу": (
             age_city_labels == [item[1] for item in displayed_ages["city"]]
             and all(n in manuscript for n in age_city_labels)),
-        "Длина пути к Оккервилю в показателях": all(
-            f"{routes.loc['okkervil'].length_m} м" in page["items"][0][1] and
-            f"{routes.loc['okkervil'].length_m} м" in page["items"][0][2]
-            for page in deck if page["kind"] == "metrics"),
+        "Число домов с годом постройки в двух округах": all(
+            f"{len(years) + len(big_years)} многоквартирных домов" in text
+            for text in [displayed_cohorts["source"], manuscript]),
         "Площадь муниципального контура": area in diagnostics,
         "Периоды постройки многоквартирных домов": (
             cohorts.tolist() == [int(item[1]) for item in displayed_cohorts["items"]]
