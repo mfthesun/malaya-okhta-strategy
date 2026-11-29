@@ -25,3 +25,6 @@ node_modules/
 presentations/*.pptx
 .venv-objectnat/
 .mimosa/
+
+.venv-blocksnet/
+data/raw/*.osm

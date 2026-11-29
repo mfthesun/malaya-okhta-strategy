@@ -21,7 +21,7 @@ import matplotlib.patheffects as pe
 import xyzservices.providers as xyz
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrow, Rectangle
-from pyproj import Transformer
+from pyproj import Geod, Transformer
 
 FIG_SIZE = (10, 7)                    # дюймы; при DPI 200 — 2000 × 1400 px
 DPI = 200
@@ -110,15 +110,20 @@ def scale_bar(ax, loc=SCALE_LOC, frac=SCALE_FRAC, segments=4, fontsize=7.5):
 
 
 def north_arrow(ax, crs=32636, loc=NORTH_LOC, size=0.07, fontsize=10):
-    """Условный север: вертикальная стрелка с буквой «С» (без сближения меридианов)."""
+    """Истинный север по направлению локального меридиана."""
     x0, x1 = ax.get_xlim()
     y0, y1 = ax.get_ylim()
     w, h = x1 - x0, y1 - y0
     L = size * h
     bx, by = x0 + loc[0] * w, y0 + loc[1] * h
-    ax.add_patch(FancyArrow(bx, by, 0, L, width=L * 0.12, head_width=L * 0.42, head_length=L * 0.45,
+    to_geo = Transformer.from_crs(crs, 4326, always_xy=True)
+    to_map = Transformer.from_crs(4326, crs, always_xy=True)
+    lon, lat = to_geo.transform(bx, by)
+    north_lon, north_lat, _ = Geod(ellps="WGS84").fwd(lon, lat, 0, L)
+    nx, ny = to_map.transform(north_lon, north_lat)
+    ax.add_patch(FancyArrow(bx, by, nx - bx, ny - by, width=L * 0.12, head_width=L * 0.42, head_length=L * 0.45,
                             length_includes_head=True, color=INK, zorder=20, path_effects=HALO))
-    ax.text(bx, by + L * 1.25, "С", ha="center", va="bottom", fontsize=fontsize, fontweight="bold",
+    ax.text(nx, ny + L * 0.25, "С", ha="center", va="bottom", fontsize=fontsize, fontweight="bold",
             color=INK, path_effects=HALO, zorder=21)
 
 
@@ -165,6 +170,8 @@ def finish(fig, ax, extent, handles, title="Условные обозначен�
                              transform=fig.transFigure, facecolor=SURFACE, alpha=0.82, edgecolor="none",
                              zorder=39))
     else:
+        north_arrow(ax, crs=crs)
+        scale_bar(ax)
         fig.legend(handles=handles, loc="upper left", bbox_to_anchor=LEGEND_ANCHOR, frameon=False, fontsize=8,
                    title=_wrap(title, TITLE_WRAP), title_fontsize=9, alignment="left", labelspacing=0.7,
                    handlelength=2.2)
