@@ -1,0 +1,49 @@
+Малая Охта, 29.11.2026
+OSM 2026-11-29: 8730 путей, 5113 точек с атрибутами
+126 кварталов, 4 модулей
+22201 узлов, 25447 ребер; 2026-11-29
+{'key': 'neva', 'from': 'metro', 'to': 'neva', 'length_m': 2017, 'crossings': 4, 'steps_segments': 4, 'first_node': 676789251, 'last_node': 10894779180}
+{'key': 'okkervil_short', 'from': 'quarter', 'to': 'okkervil', 'length_m': 815, 'crossings': 0, 'steps_segments': 1, 'first_node': 4507039881, 'last_node': 12183642049}
+{'key': 'okkervil', 'from': 'quarter', 'to': 'okkervil', 'length_m': 953, 'crossings': 0, 'steps_segments': 0, 'first_node': 4507039881, 'last_node': 12183642049}
+OK    data/processed/boundary_versions.geojson: 4 объектов, CRS ок
+OK    data/processed/building.geojson: 3130 объектов, CRS ок
+OK    data/processed/coverage_health.geojson: 1 объектов, CRS ок
+OK    data/processed/coverage_kindergartens.geojson: 1 объектов, CRS ок
+OK    data/processed/coverage_pharmacies.geojson: 1 объектов, CRS ок
+OK    data/processed/coverage_schools.geojson: 1 объектов, CRS ок
+OK    data/processed/green.geojson: 1642 объектов, CRS ок
+OK    data/processed/house_age.geojson: 1596 объектов, CRS ок
+OK    data/processed/isochrones_metro_400.geojson: 1 объектов, CRS ок
+OK    data/processed/isochrones_metro_800.geojson: 1 объектов, CRS ок
+OK    data/processed/okn.geojson: 60 объектов, CRS ок
+OK    data/processed/pilot_access.geojson: 2 объектов, CRS ок
+OK    data/processed/pilot_blocks.geojson: 126 объектов, CRS ок
+OK    data/processed/pilot_modules.geojson: 4 объектов, CRS ок
+OK    data/processed/pilot_places.geojson: 5 объектов, CRS ок
+OK    data/processed/pilot_routes.geojson: 3 объектов, CRS ок
+OK    data/processed/roads.geojson: 11370 объектов, CRS ок
+OK    data/processed/services.geojson: 348 объектов, CRS ок
+OK    data/processed/stations.geojson: 4 объектов, CRS ок
+OK    data/processed/water.geojson: 8 объектов, CRS ок
+
+Итог: ошибок нет
+OK  Численность ВПН-2010 в диагностике и защите
+OK  Численность 01.01.2025 в диагностике и защите
+OK  Четыре разных модуля
+OK  Две изохроны по 400 м
+OK  У маршрутов одинаковые опоры внутри сравнения Оккервиля
+OK  Вариант через Гранитную исключает лестницы
+OK  На подходе к Неве учитываются узлы переходов
+OK  Длина neva в данных, стратегии и защите
+OK  Длина okkervil_short в данных, стратегии и защите
+OK  Длина okkervil в данных, стратегии и защите
+Итог: 10/10
+Отрицательный контроль: код 1, ожидаемое расхождение по ВПН-2010.
+Ноутбук 05 выполнен целиком в Python 3.12. Получены таблица и три карты.
+Резервный PPTX экспортирован в PDF, 14 страниц.
+Figma Slides: 14 активных слайдов. Текст, изображения и логотипы проверены.
+Карты: визуально проверены легенды, подписи, масштаб и направление севера.
+Повторное извлечение среза OSM дало идентичный SHA-256.
+Переработанная защита: 14 редактируемых слайдов Figma, рендер каждого проверен.
+Четыре карты 2000 × 1400 с легендами внутри поля карты. В резервном PPTX 14 слайдов.
+Числовая сверка 10/10. Отрицательный контроль 9/10. Геоданные прошли валидацию.

@@ -20,8 +20,9 @@ import contextily as cx
 import matplotlib.patheffects as pe
 import xyzservices.providers as xyz
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrow, Rectangle
-from pyproj import Transformer
+from matplotlib.patches import FancyArrow, FancyBboxPatch, Rectangle
+from PIL import Image, ImageChops, ImageDraw
+from pyproj import Geod, Transformer
 
 FIG_SIZE = (10, 7)                    # дюймы; при DPI 200 — 2000 × 1400 px
 DPI = 200
@@ -35,7 +36,7 @@ NICE_KM = [0.2, 0.5, 1, 2, 4, 10, 20, 50]
 INK, MUTED, SURFACE = "#0b0b0b", "#52514e", "#ffffff"
 HALO = [pe.withStroke(linewidth=2.5, foreground=SURFACE)]
 TITLE_WRAP, LABEL_WRAP = 34, 34
-ATTR_LOC = (0.995, 0.006)
+ATTR_LOC = (0.985, 0.014)
 # Подложки Esri только без подписей: надписи на картах — наши и на русском.
 BASEMAPS = {
     # публичный CartoDB Positron без подписей, @2x — двойное разрешение тайлов
@@ -109,16 +110,24 @@ def scale_bar(ax, loc=SCALE_LOC, frac=SCALE_FRAC, segments=4, fontsize=7.5):
                 path_effects=HALO, zorder=21)
 
 
-def north_arrow(ax, crs=32636, loc=NORTH_LOC, size=0.07, fontsize=10):
-    """Условный север: вертикальная стрелка с буквой «С» (без сближения меридианов)."""
+def north_arrow(ax, crs=32636, loc=NORTH_LOC, size=0.07, fontsize=10, grid=False):
+    """Стрелка истинного севера или вертикальная стрелка сеточного севера."""
     x0, x1 = ax.get_xlim()
     y0, y1 = ax.get_ylim()
     w, h = x1 - x0, y1 - y0
     L = size * h
     bx, by = x0 + loc[0] * w, y0 + loc[1] * h
-    ax.add_patch(FancyArrow(bx, by, 0, L, width=L * 0.12, head_width=L * 0.42, head_length=L * 0.45,
+    if grid:
+        nx, ny = bx, by + L
+    else:
+        to_geo = Transformer.from_crs(crs, 4326, always_xy=True)
+        to_map = Transformer.from_crs(4326, crs, always_xy=True)
+        lon, lat = to_geo.transform(bx, by)
+        north_lon, north_lat, _ = Geod(ellps="WGS84").fwd(lon, lat, 0, L)
+        nx, ny = to_map.transform(north_lon, north_lat)
+    ax.add_patch(FancyArrow(bx, by, nx - bx, ny - by, width=L * 0.12, head_width=L * 0.42, head_length=L * 0.45,
                             length_includes_head=True, color=INK, zorder=20, path_effects=HALO))
-    ax.text(bx, by + L * 1.25, "С", ha="center", va="bottom", fontsize=fontsize, fontweight="bold",
+    ax.text(nx, ny + L * 0.25, "С", ha="center", va="bottom", fontsize=fontsize, fontweight="bold",
             color=INK, path_effects=HALO, zorder=21)
 
 
@@ -136,7 +145,7 @@ def basemap(ax, style="imagery", crs=32636, alpha=1.0, zoom=None):
 
 
 def finish(fig, ax, extent, handles, title="Условные обозначения", crs=32636, basemap_style="imagery",
-           basemap_alpha=1.0, legend_on_map=True, basemap_zoom=None):
+           basemap_alpha=1.0, legend_on_map=True, basemap_zoom=None, legend_fontsize=8):
     """Охват, подложка, указатель севера, линейка и легенда.
 
     legend_on_map=True: карта на весь кадр, легенда в правом НИЖНЕМ углу поля карты на
@@ -151,9 +160,9 @@ def finish(fig, ax, extent, handles, title="Условные обозначен�
         hd.set_label(_wrap(hd.get_label(), LABEL_WRAP))
     if legend_on_map:
         north_arrow(ax, crs=crs, loc=(0.045, 0.875))
-        scale_bar(ax)
-        leg = fig.legend(handles=handles, loc="lower right", bbox_to_anchor=(0.992, 0.032), frameon=False,
-                         fontsize=8, title=_wrap(title, TITLE_WRAP), title_fontsize=9,
+        scale_bar(ax, fontsize=max(7.5, legend_fontsize - 2))
+        leg = fig.legend(handles=handles, loc="lower right", bbox_to_anchor=(0.975, 0.055), frameon=False,
+                         fontsize=legend_fontsize, title=_wrap(title, TITLE_WRAP), title_fontsize=legend_fontsize + 1,
                          alignment="left", labelspacing=0.55, handlelength=1.8)
         leg.set_zorder(40)
         fig.canvas.draw()
@@ -162,12 +171,44 @@ def finish(fig, ax, extent, handles, title="Условные обозначен�
         (x0, y0), (x1, y1) = inv.transform([(bb.x0, bb.y0), (bb.x1, bb.y1)])
         pad = 0.008
         back = fig.add_artist(Rectangle((x0 - pad, y0 - pad), x1 - x0 + 2 * pad, y1 - y0 + 2 * pad,
-                             transform=fig.transFigure, facecolor=SURFACE, alpha=0.82, edgecolor="none",
+                             transform=fig.transFigure, facecolor=SURFACE, alpha=0.96, edgecolor="#bec6cd", linewidth=0.55,
                              zorder=39))
     else:
+        north_arrow(ax, crs=crs)
+        scale_bar(ax)
         fig.legend(handles=handles, loc="upper left", bbox_to_anchor=LEGEND_ANCHOR, frameon=False, fontsize=8,
                    title=_wrap(title, TITLE_WRAP), title_fontsize=9, alignment="left", labelspacing=0.7,
                    handlelength=2.2)
+
+
+def atlas_finish(fig, ax, extent, handles, credit):
+    """Общая плашка масштаба и легенды внутри рамки, вне поля с геометрией."""
+    ax._maptools_rect = (0.025, 0.173, 0.95, 0.803)
+    set_extent(ax, *extent)
+    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    basemap(ax, style="gray", zoom=None)
+    ax.set_xlim(xlim); ax.set_ylim(ylim)
+    north_arrow(ax, loc=(0.051, 0.86), fontsize=12, grid=True)
+    x0, x1 = ax.get_xlim()
+    fraction = ax.get_position().width / (x1 - x0)
+    meters = max(d for d in (50, 100, 200, 500, 1000, 2000, 5000) if d * fraction <= 0.21)
+    left, base, height = 0.042, 0.09, 0.013
+    for half in range(2):
+        fig.add_artist(Rectangle((left + half * meters * fraction / 2, base),
+                                 meters * fraction / 2, height, transform=fig.transFigure,
+                                 facecolor=INK if half == 0 else SURFACE, edgecolor=INK, lw=0.65))
+    unit = f"{meters // 1000} км" if meters >= 1000 else f"{meters} м"
+    fig.text(left, base + 0.022, "0", fontsize=11, ha="center")
+    fig.text(left + meters * fraction, base + 0.022, unit, fontsize=11, ha="center")
+    fig.add_artist(FancyBboxPatch((0.025, 0.016), 0.95, 0.145,
+                                  boxstyle="round,pad=0,rounding_size=0.020",
+                                  transform=fig.transFigure, facecolor="#fff",
+                                  edgecolor="#c6d3e2", lw=0.8, zorder=-1))
+    fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.285, 0.102),
+               frameon=False, fontsize=10.8, ncol=3 if len(handles) > 4 else 2,
+               columnspacing=0.95, handletextpad=0.45, handlelength=1.35)
+    fig.text(0.042, 0.034, credit, fontsize=8, color=MUTED)
+    return ax._maptools_rect
 
 
 def no_yo(fig):
@@ -178,8 +219,21 @@ def no_yo(fig):
             t.set_text(s.replace("ё", "е").replace("Ё", "Е"))
 
 
-def save_map(fig, path):
+def save_map(fig, path, transparent=False, map_clip=None):
     """Без обрезки по содержимому: все карты одного размера."""
     no_yo(fig)
-    fig.savefig(path, dpi=DPI)
+    fig.savefig(path, dpi=DPI, transparent=transparent)
     plt.close(fig)
+    if map_clip:
+        with Image.open(path) as original:
+            image = original.convert("RGBA")
+        w, h = image.size
+        x, y, width, height = map_clip
+        bounds = (round(x * w), round((1 - y - height) * h),
+                  round((x + width) * w), round((1 - y) * h))
+        mask = Image.new("L", (w, h), 255)
+        draw = ImageDraw.Draw(mask)
+        draw.rectangle(bounds, fill=0)
+        draw.rounded_rectangle(bounds, radius=42, fill=255)
+        image.putalpha(ImageChops.multiply(image.getchannel("A"), mask))
+        image.save(path)

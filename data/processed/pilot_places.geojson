@@ -1,0 +1,80 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "key": "metro",
+        "name": "Выход «Новочеркасской»",
+        "source": "OSM node 676789251, выход метро"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.4124136,
+          59.928466
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "key": "neva",
+        "name": "Подход к Неве",
+        "source": "OSM node 10894779180, дорожка у Невы"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.3984407,
+          59.9287164
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "key": "quarter",
+        "name": "Казанская улица",
+        "source": "OSM node 4507039881, подход с Казанской улицы"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.4258927,
+          59.9254123
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "key": "okkervil",
+        "name": "Дорожка у Оккервиля",
+        "source": "OSM node 12183642049, береговая дорожка"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.4316314,
+          59.9294519
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "key": "library",
+        "name": "Библиотека «Малоохтинская»",
+        "source": "OSM node 3442975477, подход к Новочеркасскому пр., 49/20"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.4154631,
+          59.9251568
+        ]
+      }
+    }
+  ]
+}

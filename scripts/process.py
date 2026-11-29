@@ -1,24 +1,27 @@
-"""process.py — обработка исходных слоёв data/raw → data/processed.
-
-Конвенции (AGENTS.md): хранение EPSG:4326 GeoJSON, utf-8-sig, snake_case.
-Слои района: boundary (версии границ), building, blocks, roads, water, green, landuse, okn, services.
-Запуск: python3 scripts/process.py
-"""
-import sys
+"""Воспроизвести расчетные слои стратегии из зафиксированных входов."""
+import argparse
 from pathlib import Path
+import subprocess
+import sys
 
-R = Path(__file__).resolve().parents[1]
-RAW, PROC = R / "data/raw", R / "data/processed"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(script, environment=None):
+    python = ROOT / environment / "bin/python" if environment else sys.executable
+    subprocess.run([str(python), str(ROOT / "scripts" / script)], cwd=ROOT, check=True)
 
 
 def main():
-    if not RAW.exists() or not any(RAW.iterdir()):
-        print("data/raw пуст — сначала наполните каталог (см. docs/data_catalog.md, notebook 02).")
-        return 0
-    # TODO(этап 2): заполнить по мере появления слоёв в data/raw.
-    print("Обработчики слоёв будут добавлены на этапе 2 (диагностика).")
-    return 0
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh-walk", action="store_true",
+                        help="Повторить выделение атрибутов из исходного файла OSM")
+    args = parser.parse_args()
+    if args.refresh_walk:
+        run("extract_walk.py")
+    run("pilot_blocks.py", ".venv-blocksnet")
+    run("pilot_network.py", ".venv-objectnat")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
