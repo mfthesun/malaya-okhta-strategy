@@ -4,6 +4,7 @@ const PptxGenJS = require("pptxgenjs");
 const pages = require("./deck.json");
 const scenes = require("./layout");
 const { icons } = require("./assets/lucide.json");
+icons["project-mark"] = fs.readFileSync(path.join(__dirname, "assets", "okhta-mark.svg"), "utf8");
 
 const assets = (asset) => path.join(__dirname, "assets", asset);
 const pptx = new PptxGenJS();
@@ -48,9 +49,10 @@ for (const [index, scene] of scenes.entries()) {
       slide.addImage({ data: "image/svg+xml;base64," + Buffer.from(svg).toString("base64"),
         ...geometry(x, y, size, size) });
     } else {
-      const shape = node.type === "dot" ? pptx.ShapeType.ellipse : pptx.ShapeType.rect;
+      const shape = node.type === "dot" ? pptx.ShapeType.ellipse :
+        node.radius ? pptx.ShapeType.roundRect : pptx.ShapeType.rect;
       slide.addShape(shape, { ...geometry(x, y, size || w, size || h),
-        line: { transparency: 100 }, fill: { color } });
+        line: { transparency: 100 }, fill: { color }, radius: inches(node.radius || 0) });
     }
   }
 }
@@ -59,12 +61,18 @@ const manuscript = pages.map((page, index) => [
   `## ${String(index + 1).padStart(2, "0")}. ${page.title.replaceAll("\n", " ")}`,
   page.lead, page.body,
   ...(page.items || []).map((item) => {
-    if (page.kind === "sources") return `- [${item[0]}](${item[1]})`;
+    if (page.kind === "library-photos") return `![${item[1]}](assets/${item[0]})`;
     if (page.kind === "photos") return `- **${item[1]}** [${item[2]}](${item[3]})`;
     const values = icons[item[0]] ? item.slice(1) : item;
     return `- **${values[0]}** ${values.slice(1).join(". ").replaceAll("..", ".")}`.trim();
   }),
+  ...(page.comparison || []).map(([place, value, count]) => `- **${place}** ${value} (${count})`),
+  ...(page.city || []).map(([group, value]) => `- Санкт-Петербург · ${group.toLowerCase()} · ${value}`),
   page.asset && `![Иллюстрация](assets/${page.asset})`,
+  page.proposal && `![Проект на исходном снимке](assets/${page.proposal})`,
+  page.photo && `![${page.photoCredit}](assets/${page.photo})
+
+[${page.photoCredit}](${page.photoUrl})`,
   ...(page.kind === "photos" ? page.items.map(([asset, title]) => `![${title}](assets/${asset})`) : []),
   page.notes && `**Для выступления.** ${page.notes}`,
   page.url ? `[${page.source}](${page.url})` : `_${page.source}_`

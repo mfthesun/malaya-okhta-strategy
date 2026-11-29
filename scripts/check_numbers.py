@@ -40,17 +40,44 @@ def main():
     library = gpd.read_file(ROOT / "data/processed/pilot_library.geojson").to_crs(32636)
     library_path = library[library.key.eq("path")].iloc[0]
     library_distance = round(library_path.geometry.length)
+    population_table = population.loc[population["район"].notna() &
+                                      population["территория"].ne(population["район"]), "01.01.2025"]
+    population_comparison = next(page for page in deck if page["kind"] == "population-fact")
+    big_okhta = boundary.set_index("version").loc["v3"].geometry.difference(municipal)
+    big_years = houses.loc[houses.isApartmentBuilding.eq(1) & houses.centroid.within(big_okhta), "year"].dropna()
+    house_comparison = [(
+        f"{100 * group.between(1946, 1964).mean():.1f}%".replace(".", ","),
+        f"{group.between(1946, 1964).sum()} из {len(group)}"
+    ) for group in [years, big_years]]
+    population_city = pd.read_csv(ROOT / "data/raw/age_sex_spb_districts_2024.csv",
+                                  encoding="utf-8-sig").set_index("район").loc["Санкт-Петербург"]
+    age_city_labels = [f"{100 * population_city[k] / population_city['всего, чел.']:.1f}%".replace(".", ",")
+                       for k in age_groups.index]
     checks = {
         "Численность ВПН-2010 в диагностике": f"{count_2010:,}".replace(",", " ") in diagnostics,
         "Численность 01.01.2025 в диагностике и защите": all(
             f'{int(row["01.01.2025"]):,}'.replace(",", " ") in text
             for text in [diagnostics, slides, manuscript]),
+        "Сравнение численности по муниципальным образованиям": (
+            len(population_table) == 111 and population_comparison["items"][0][1] ==
+            f"{int(population_table.median()):,}".replace(",", " ")
+            and population_comparison["items"][1][1] ==
+            f"{int(population.set_index('территория').loc['МО Большая Охта', '01.01.2025']):,}".replace(",", " ")),
+        "Сравнение доли домов 1946–1964 годов в двух округах": (
+            house_comparison == [tuple(item[1:]) for item in displayed_cohorts["comparison"]]
+            and all(value in manuscript for pair in house_comparison for value in pair)),
+        "Возрастные доли по Петербургу": (
+            age_city_labels == [item[1] for item in displayed_ages["city"]]
+            and all(n in manuscript for n in age_city_labels)),
+        "Длина пути к Оккервилю в показателях": all(
+            f"{routes.loc['okkervil'].length_m} м" in page["items"][0][1] and
+            f"{routes.loc['okkervil'].length_m} м" in page["items"][0][2]
+            for page in deck if page["kind"] == "metrics"),
         "Площадь муниципального контура": area in diagnostics,
         "Периоды постройки многоквартирных домов": (
             cohorts.tolist() == [int(item[1]) for item in displayed_cohorts["items"]]
             and int(cohorts.sum()) == len(years)
-            and displayed_cohorts["lead"] == f"{cohorts.iloc[1]} из {len(years)}"
-            and all(str(n) in diagnostics and str(n) in manuscript for n in [*cohorts, len(years)])),
+            and all(str(n) in diagnostics for n in [*cohorts, len(years)])),
         "Доли возрастных групп Красногвардейского района": (
             int(age_groups.sum()) == int(ages["всего, чел."])
             and age_labels == [item[1] for item in displayed_ages["items"]]

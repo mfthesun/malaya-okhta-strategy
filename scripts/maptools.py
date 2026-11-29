@@ -180,13 +180,14 @@ def finish(fig, ax, extent, handles, title="Условные обозначен�
                    handlelength=2.2)
 
 
-def atlas_finish(fig, ax, extent, handles, credit):
+def atlas_finish(fig, ax, extent, handles, credit, use_basemap=True):
     """Общая плашка масштаба и легенды внутри рамки, вне поля с геометрией."""
     ax._maptools_rect = (0.025, 0.173, 0.95, 0.803)
     set_extent(ax, *extent)
-    xlim, ylim = ax.get_xlim(), ax.get_ylim()
-    basemap(ax, style="gray", alpha=1.0)
-    ax.set_xlim(xlim); ax.set_ylim(ylim)
+    if use_basemap:
+        xlim, ylim = ax.get_xlim(), ax.get_ylim()
+        basemap(ax, style="gray", alpha=1.0)
+        ax.set_xlim(xlim); ax.set_ylim(ylim)
     north_arrow(ax, loc=(0.051, 0.86), fontsize=12, grid=True)
     x0, x1 = ax.get_xlim()
     fraction = ax.get_position().width / (x1 - x0)
@@ -204,7 +205,7 @@ def atlas_finish(fig, ax, extent, handles, credit):
     fig.add_artist(plt.Line2D([0.025, 0.975], [0.173, 0.173], transform=fig.transFigure,
                               color="#c6d3e2", lw=0.65))
     fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.285, 0.102),
-               frameon=False, fontsize=9.8, ncol=3 if len(handles) > 4 else 2,
+               frameon=False, fontsize=10.8, ncol=3 if len(handles) > 4 else 2,
                columnspacing=0.95, handletextpad=0.45, handlelength=1.35)
     fig.text(0.042, 0.034, credit, fontsize=8, color=MUTED)
 
@@ -217,8 +218,8 @@ def no_yo(fig):
             t.set_text(s.replace("ё", "е").replace("Ё", "Е"))
 
 
-def save_map(fig, path):
+def save_map(fig, path, transparent=False):
     """Без обрезки по содержимому: все карты одного размера."""
     no_yo(fig)
-    fig.savefig(path, dpi=DPI)
+    fig.savefig(path, dpi=DPI, transparent=transparent)
     plt.close(fig)
