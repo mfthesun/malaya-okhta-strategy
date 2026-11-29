@@ -4,7 +4,7 @@
 
 - [Стратегия и три предложения](docs/strategy.md)
 - [Диагностика](docs/diagnostics.md) · [международные ориентиры](docs/world_cases.md)
-- [Карта модулей](presentations/assets/okhta_modules.png) · [карта подходов](presentations/assets/okhta_routes.png) · [карта доступности](presentations/assets/okhta_access.png)
+- [Положение в городе](presentations/assets/okhta_context.png) · [карта модулей](presentations/assets/okhta_modules.png) · [карта подходов](presentations/assets/okhta_routes.png) · [карта доступности](presentations/assets/okhta_access.png)
 - [Сценарий защиты](presentations/slides.md) · [редактируемая презентация Figma Slides](https://www.figma.com/slides/wRxxBggcPITfWAcEdZ3O6f)
 - [Каталог данных](docs/data_catalog.md) · [рабочая проверка источников и правовых оснований](docs/source_review.md)
 

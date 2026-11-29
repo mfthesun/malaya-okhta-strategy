@@ -6,7 +6,7 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Point
 
 import maptools
 
@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROC = ROOT / "data/processed"
 OUT = ROOT / "presentations/assets"
 CRS = 32636
-TEAL, CLAY, INK = "#146a61", "#9c4c36", "#252b27"
-MODULE_COLORS = {"cape": "#cfb495", "metro": "#cab9cd", "quarter": "#a8c5ac", "station": "#a2c2cb"}
+TEAL, CLAY, INK = "#0755b4", "#965220", "#162740"
+MODULE_COLORS = {"cape": "#edc79c", "metro": "#c8c9ed", "quarter": "#b7d9c1", "station": "#b2d5ec"}
 
 
 def layer(name):
@@ -28,26 +28,28 @@ def extent(frame, pad):
 
 
 def base(ax, boundary, roads, green, water, rivers):
-    boundary.plot(ax=ax, facecolor="#f3eee4", alpha=0.62, edgecolor=INK, lw=1.1, zorder=0)
+    boundary.plot(ax=ax, facecolor="#eef2f5", alpha=0.62, edgecolor=INK, lw=1.2, zorder=0)
     water.plot(ax=ax, color="#c2d9e4", alpha=0.85, zorder=1)
     rivers.plot(ax=ax, color="#8eb8ca", linewidth=1.55, zorder=4)
     parks = green[green.kind.isin(["park", "wood", "grass", "garden"])]
     parks.plot(ax=ax, color="#8eaa86", alpha=0.35, edgecolor="none", zorder=2)
     roads[roads.highway.isin(["primary", "secondary", "tertiary"])].plot(
-        ax=ax, color="#8d8477", linewidth=0.7, alpha=0.65, zorder=3)
+        ax=ax, color="#778190", linewidth=0.7, alpha=0.65, zorder=3)
 
 
 def annotate(ax, point, text, shift=(8, 7)):
     ax.annotate(text, (point.x, point.y), xytext=shift, textcoords="offset points",
-                color=INK, fontsize=8.6, fontweight="bold", zorder=15,
+                color=INK, fontsize=12, fontweight="bold", zorder=15,
                 path_effects=maptools.HALO,
                 ha="right" if shift[0] < 0 else "left")
 
 
-def finish(fig, ax, box, styles, name):
+def finish(fig, ax, box, styles, name, zoom=15):
     maptools.finish(fig, ax, box, styles, basemap_style="gray", basemap_alpha=0.62,
-                    legend_on_map=False, basemap_zoom=15)
-    fig.text(0.73, 0.045, "Данные: © OpenStreetMap\ncontributors, ODbL", color=INK, fontsize=7)
+                    legend_on_map=True, basemap_zoom=zoom, legend_fontsize=14)
+    ax.text(0.995, 0.024, "Данные: © OpenStreetMap contributors, ODbL",
+            fontsize=6.8, color=INK, transform=ax.transAxes, ha="right",
+            path_effects=maptools.HALO, zorder=21)
     maptools.save_map(fig, OUT / f"okhta_{name}.png")
 
 
@@ -64,7 +66,19 @@ def main():
     stations = layer("stations").query("name == 'Ладожская'")
     outer = extent(boundary, 150)
 
-    fig, ax = maptools.map_figure()
+    fig, ax = maptools.map_figure(full=True)
+    palace = gpd.GeoSeries([Point(30.3158, 59.9398)], crs=4326).to_crs(CRS)
+    palace.plot(ax=ax, color=INK, markersize=35, zorder=11)
+    boundary.plot(ax=ax, color="#a2c7fb", edgecolor=TEAL, linewidth=2, zorder=10)
+    water.plot(ax=ax, color="#c4dceb", alpha=0.65, zorder=1)
+    annotate(ax, palace.iloc[0], "Дворцовая площадь", (5, 12))
+    annotate(ax, boundary.geometry.iloc[0].representative_point(), "Малая Охта", (-9, 13))
+    finish(fig, ax, extent(gpd.GeoSeries([palace.iloc[0], boundary.geometry.iloc[0]], crs=CRS), 950),
+           [Patch(facecolor="#a2c7fb", edgecolor=TEAL, label="МО Малая Охта"),
+            Line2D([], [], color=INK, marker="o", lw=0, label="Ориентир в центре города")],
+           "context", zoom=13)
+
+    fig, ax = maptools.map_figure(full=True)
     base(ax, boundary, roads, green, water, rivers)
     keys = []
     for key, color in MODULE_COLORS.items():
@@ -72,15 +86,15 @@ def main():
         frame.plot(ax=ax, facecolor=color, edgecolor=INK, linewidth=0.55, alpha=0.80, zorder=5)
         keys.append(Patch(facecolor=color, edgecolor=INK, label=frame.name.iloc[0]))
     blocks.boundary.plot(ax=ax, color=INK, linewidth=0.3, alpha=0.28, zorder=6)
-    routes[~routes.key.eq("okkervil_short")].plot(ax=ax, color="#224d46", linewidth=1.7, zorder=7)
-    places.loc[["metro", "library"]].plot(ax=ax, color=INK, markersize=19, zorder=10)
-    stations.plot(ax=ax, color=INK, markersize=19, zorder=10)
+    routes[~routes.key.eq("okkervil_short")].plot(ax=ax, color="#244d80", linewidth=2.2, zorder=7)
+    places.loc[["metro", "library"]].plot(ax=ax, color=INK, markersize=37, zorder=10)
+    stations.plot(ax=ax, color=INK, markersize=37, zorder=10)
     annotate(ax, places.loc["metro"].geometry, "Новочеркасская", (-6, 12))
     annotate(ax, stations.geometry.iloc[0], "Ладожская", (-5, 12))
-    keys += [Line2D([], [], color="#224d46", lw=2, label="Сравниваемые подходы")]
+    keys += [Line2D([], [], color="#244d80", lw=2, label="Сравниваемые подходы")]
     finish(fig, ax, outer, keys, "modules")
 
-    fig, ax = maptools.map_figure()
+    fig, ax = maptools.map_figure(full=True)
     base(ax, boundary, roads, green, water, rivers)
     for key, color in (("neva", CLAY), ("okkervil", TEAL)):
         route = routes[routes.key.eq(key)]
@@ -88,11 +102,11 @@ def main():
         route.plot(ax=ax, color=color, linewidth=3.1, zorder=9)
     routes[routes.key.eq("okkervil_short")].plot(ax=ax, color=TEAL, linestyle="--", linewidth=1.6, zorder=10)
     styles = [Line2D([], [], color=CLAY, lw=3, label="Новочеркасская — Нева"),
-              Line2D([], [], color=TEAL, lw=3, label="Казанская — Оккервиль"),
+              Line2D([], [], color=TEAL, lw=3, label="К Оккервилю через Гранитную"),
               Line2D([], [], color=TEAL, lw=1.6, ls="--", label="Короткий вариант с лестницей"),
               Line2D([], [], color=INK, marker="o", lw=0, label="Начало и конец расчета")]
     focus = places.loc[["metro", "neva", "quarter", "okkervil"]]
-    focus.plot(ax=ax, color=INK, markersize=22, zorder=10)
+    focus.plot(ax=ax, color=INK, markersize=38, zorder=10)
     for key, title, shift in (
         ("metro", "Выход метро", (5, 11)), ("neva", "Нева", (-5, 12)),
         ("quarter", "Казанская ул.", (-6, -14)), ("okkervil", "Оккервиль", (-7, 12)),
@@ -100,11 +114,11 @@ def main():
         annotate(ax, places.loc[key].geometry, title, shift)
     finish(fig, ax, extent(routes, 245), styles, "routes")
 
-    fig, ax = maptools.map_figure()
+    fig, ax = maptools.map_figure(full=True)
     base(ax, boundary, roads, green, water, rivers)
     styles = []
-    for key, color, title in (("metro", CLAY, "От выхода «Новочеркасской»"),
-                               ("library", TEAL, "От Малоохтинской библиотеки")):
+    for key, color, title in (("metro", "#b87936", "400 м от выхода метро"),
+                               ("library", "#14779b", "400 м от библиотеки")):
         area = access[access.key.eq(key)]
         area.plot(ax=ax, color=color, alpha=0.70, edgecolor=color, linewidth=1, zorder=6)
         styles.append(Patch(facecolor=color, label=title))

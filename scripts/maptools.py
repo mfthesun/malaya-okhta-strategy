@@ -141,7 +141,7 @@ def basemap(ax, style="imagery", crs=32636, alpha=1.0, zoom=None):
 
 
 def finish(fig, ax, extent, handles, title="Условные обозначения", crs=32636, basemap_style="imagery",
-           basemap_alpha=1.0, legend_on_map=True, basemap_zoom=None):
+           basemap_alpha=1.0, legend_on_map=True, basemap_zoom=None, legend_fontsize=8):
     """Охват, подложка, указатель севера, линейка и легенда.
 
     legend_on_map=True: карта на весь кадр, легенда в правом НИЖНЕМ углу поля карты на
@@ -156,9 +156,9 @@ def finish(fig, ax, extent, handles, title="Условные обозначен�
         hd.set_label(_wrap(hd.get_label(), LABEL_WRAP))
     if legend_on_map:
         north_arrow(ax, crs=crs, loc=(0.045, 0.875))
-        scale_bar(ax)
-        leg = fig.legend(handles=handles, loc="lower right", bbox_to_anchor=(0.992, 0.032), frameon=False,
-                         fontsize=8, title=_wrap(title, TITLE_WRAP), title_fontsize=9,
+        scale_bar(ax, fontsize=max(7.5, legend_fontsize - 2))
+        leg = fig.legend(handles=handles, loc="lower right", bbox_to_anchor=(0.975, 0.055), frameon=False,
+                         fontsize=legend_fontsize, title=_wrap(title, TITLE_WRAP), title_fontsize=legend_fontsize + 1,
                          alignment="left", labelspacing=0.55, handlelength=1.8)
         leg.set_zorder(40)
         fig.canvas.draw()
@@ -167,7 +167,7 @@ def finish(fig, ax, extent, handles, title="Условные обозначен�
         (x0, y0), (x1, y1) = inv.transform([(bb.x0, bb.y0), (bb.x1, bb.y1)])
         pad = 0.008
         back = fig.add_artist(Rectangle((x0 - pad, y0 - pad), x1 - x0 + 2 * pad, y1 - y0 + 2 * pad,
-                             transform=fig.transFigure, facecolor=SURFACE, alpha=0.82, edgecolor="none",
+                             transform=fig.transFigure, facecolor=SURFACE, alpha=0.96, edgecolor="#bec6cd", linewidth=0.55,
                              zorder=39))
     else:
         north_arrow(ax, crs=crs)
