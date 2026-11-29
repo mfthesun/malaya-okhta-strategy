@@ -26,7 +26,7 @@ module.exports = deck.map((page, index) => {
     if (page.kind === "cover") {
       t(page.title, 84, 76, 805, 122, 96, "Bold", C.white);
       line(84, 219, 874, 219, "8BBDEB", 3);
-      t(page.lead, 84, 285, 840, 370, 117, "Bold", C.white);
+      t(page.lead, 84, 263, 840, 395, 108, "Bold", C.white);
       t(page.body, 84, 728, 800, 150, 43, "Regular", "D7E5F4");
     } else {
       t(page.title, 84, 76, 840, 290, 116, "Bold", C.white);
@@ -38,12 +38,12 @@ module.exports = deck.map((page, index) => {
         line(84, y + 77, 875, y + 77, "526E8A");
       });
     }
-    t(page.source, 84, 1002, 836, 52, 23, "Regular", "D7E5F4");
+    t(page.source, 84, 983, 836, 72, 23, "Regular", "D7E5F4");
     return { title: page.title, art };
   }
 
   box(0, 0, 1920, 1080, C.paper);
-  t(page.title, 84, 55, 1538, 145, 74, "Bold");
+  t(page.title, 84, 55, 1538, 145, page.title.length > 43 ? 59 : 74, "Bold");
   image("itmo.png", 1694, 59, 142, 57);
   line(84, 1013, 1836, 1013);
   t(page.source, 84, 1030, 1705, 35, 23, "Regular", C.muted);
@@ -63,22 +63,83 @@ module.exports = deck.map((page, index) => {
       line(1281, y - 18, 1835, y - 18);
       icon(glyph, 1281, y, 40);
       t(head, 1337, y - 4, 493, 47, 36, "Bold");
-      paragraph(body, 1337, y + 50, 495, 119, 34);
+      paragraph(body, 1337, y + 50, 495, 124, 31);
     });
   }
 
-  if (page.kind === "evidence") {
-    image("workshop.jpg", 84, 212, 515, 766, "FIT");
-    image("waterfront.jpg", 620, 212, 395, 490, "FILL");
-    t("Берег Невы", 620, 720, 390, 48, 29, "Bold", C.muted);
-    paragraph(page.lead, 1064, 225, 768, 212, 42);
-    page.items.forEach(([glyph, head, body], i) => {
-      const y = 469 + i * 169;
-      line(1064, y - 19, 1835, y - 19);
-      icon(glyph, 1065, y + 1, 46);
-      t(head, 1133, y, 697, 49, 39, "Bold", C.blue);
-      paragraph(body, 1133, y + 57, 702, 100, 36);
+  if (page.kind === "photos") {
+    paragraph(page.lead, 84, 204, 1630, 110, 39);
+    page.items.forEach(([asset, head, body], i) => {
+      const x = 84 + i * 596;
+      image(asset, x, 354, 560, 420, "FILL");
+      t(head, x, 802, 560, 58, 35, "Bold");
+      paragraph(body, x, 868, 540, 101, 32);
     });
+  }
+
+  if (page.kind === "bars" || page.kind === "compare") {
+    const counts = page.kind === "bars";
+    const x = 105, width = 1000, top = 260;
+    const scale = counts ? page.scale : 1000;
+    const ticks = counts ? page.ticks : [0, 250, 500, 750, 1000];
+    const last = counts ? 837 : 786;
+    for (const mark of ticks) {
+      const tx = x + width * mark / scale;
+      line(tx, top + 52, tx, last);
+      t(String(mark), tx - 2, last + 18, 96, 46, 30, "Regular", C.muted);
+    }
+    t(counts ? "Число домов" : "Длина пути, м", x, top, 510, 48, 32, "Bold", C.muted);
+    page.items.forEach(([label, value], i) => {
+      const y = top + 106 + i * (counts ? 118 : 208);
+      const barWidth = width * parseInt(value, 10) / scale;
+      const color = i === (counts ? 1 : 0) ? C.blue : "6989B0";
+      t(label, x + 12, y - 4, 720, 49, 34, "Bold");
+      box(x, y + 49, barWidth, 44, color);
+      const inside = barWidth > 850;
+      t(value, x + barWidth + (inside ? -112 : 15), y + 51, 107, 42, 34, "Bold", inside ? C.white : C.ink);
+    });
+    line(1224, top, 1224, 919);
+    icon(counts ? "building-2" : "footprints", 1281, top + 12, 62);
+    t(page.lead, 1281, top + 118, 540, counts ? 90 : 296, counts ? 70 : 47, "Bold", C.blue);
+    paragraph(page.body, 1281, top + (counts ? 250 : 429), 530, 230, 38);
+  }
+
+  if (page.kind === "demography") {
+    t(page.lead, 84, 237, 1060, 70, 44, "Bold");
+    const colors = [C.blue, "CDD9E8", C.green];
+    let x = 84;
+    page.items.forEach(([, value], i) => {
+      const w = 1752 * parseFloat(value.replace(",", ".")) / 100;
+      box(x, 377, w, 128, colors[i]);
+      t(value, x + 22, 411, w - 35, 66, 52, "Bold", i === 1 ? C.ink : C.white);
+      x += w;
+    });
+    page.items.forEach(([head], i) => {
+      const labelX = 84 + 596 * i;
+      dot(labelX, 551, 24, colors[i]);
+      t(head, labelX + 43, 539, 490, 102, 37, "Bold");
+    });
+    box(84, 731, 1752, 186, C.pale);
+    paragraph(page.body, 119, 770, 1665, 130, 43);
+  }
+
+  if (page.kind === "connections" || page.kind === "program") {
+    const route = page.kind === "connections";
+    paragraph(page.lead, 84, 220, 1630, 109, 40);
+    if (route) {
+      line(142, 502, 1360, 502, C.river, 8);
+    }
+    page.items.forEach(([glyph, head, body], i) => {
+      const x = 84 + 596 * i;
+      const color = i === 2 ? C.green : C.blue;
+      if (!route) box(x, 417, 560, 387, i === 2 ? C.greenPale : C.pale);
+      dot(x + 22, 447, 114, color);
+      icon(glyph, x + 48, 473, 62, C.white);
+      t(head, x + 24, 600, 510, 59, 48, "Bold");
+      paragraph(body, x + 24, 674, 510, 123, 37);
+    });
+    line(84, 858, 1836, 858);
+    paragraph(page.body, 84, 887, 1705, 88, 37);
   }
 
   if (page.kind === "population") {
@@ -93,7 +154,7 @@ module.exports = deck.map((page, index) => {
     page.items.forEach(([year, value], i) => {
       const y = 426 + i * 148;
       const w = width * Number(value.replaceAll(" ", "")) / scale;
-      t(year, left + 13, y - 48, 345, 47, 34, "Bold");
+      t(year, left + 13, y - 48, 510, 47, 34, "Bold");
       box(left, y, w, 71, i === 0 ? "547AA9" : C.blue);
       t(value, left + w - 235, y + 5, 210, 62, 48, "Bold", C.white);
     });

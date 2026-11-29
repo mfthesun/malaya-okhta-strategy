@@ -17,8 +17,7 @@ function geometry(x, y, w, h) {
 }
 
 function imageGeometry({ asset, mode, x, y, w, h }) {
-  const ratios = { "field.jpg": 750 / 862, "waterfront.jpg": 750 / 862,
-    "workshop.jpg": 608 / 909, "itmo.png": 180 / 69 };
+  const ratios = { "itmo.png": 180 / 69 };
   const ratio = ratios[asset] || 2000 / 1400;
   if (mode === "FILL") return geometry(x, y, w, h);
   const width = Math.min(w, h * ratio);
@@ -26,8 +25,9 @@ function imageGeometry({ asset, mode, x, y, w, h }) {
   return geometry(x + (w - width) / 2, y + (h - height) / 2, width, height);
 }
 
-for (const scene of scenes) {
+for (const [index, scene] of scenes.entries()) {
   const slide = pptx.addSlide();
+  if (pages[index].notes) slide.addNotes(pages[index].notes);
   for (const node of scene.art) {
     const { x, y, w, h, color, size } = node;
     if (node.type === "text") {
@@ -57,10 +57,12 @@ const manuscript = pages.map((page, index) => [
   `## ${String(index + 1).padStart(2, "0")}. ${page.title.replaceAll("\n", " ")}`,
   page.lead, page.body,
   ...(page.items || []).map((item) => {
-    const values = icons[item[0]] ? item.slice(1) : item;
+    const values = icons[item[0]] || page.kind === "photos" ? item.slice(1) : item;
     return `- **${values[0]}** ${values.slice(1).join(". ").replaceAll("..", ".")}`.trim();
   }),
   page.asset && `![Иллюстрация](assets/${page.asset})`,
+  ...(page.kind === "photos" ? page.items.map(([asset, title]) => `![${title}](assets/${asset})`) : []),
+  page.notes && `**Для выступления.** ${page.notes}`,
   `_Источник — ${page.source}._`
 ].filter(Boolean).join("\n\n"));
 
