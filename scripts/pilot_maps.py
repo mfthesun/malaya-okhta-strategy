@@ -231,9 +231,10 @@ def bank_axonometry(name, center, water, roads, buildings, paths, points, furnit
         def draw_part(vertices, color, width):
             ax.plot(*zip(*(project(*pt) for pt in vertices)), color=color, lw=width,
                     solid_capstyle="round", zorder=9)
-        for y in (rest.y - 1.05, rest.y + 1.05):
-            draw_part([(rest.x, y, 0), (rest.x, y, 1.2)], "#506174", 1.4)
-        draw_part([(rest.x, rest.y - 1.25, 1.2), (rest.x, rest.y + 1.25, 1.2)], "#a46c35", 4)
+        for (start, end, height, width) in ((-1.05, -0.05, 0.65, 4), (0.05, 1.05, 0.95, 2.8)):
+            for y in (rest.y + start + 0.1, rest.y + end - 0.1):
+                draw_part([(rest.x, y, 0), (rest.x, y, height)], "#506174", 1.4)
+            draw_part([(rest.x, rest.y + start, height), (rest.x, rest.y + end, height)], "#a46c35", width)
         draw_part([(sign.x, sign.y, 0), (sign.x, sign.y, 2.0)], "#25496e", 1.4)
         vertices = [project(sign.x, sign.y + dy, z) for dy, z in
                     ((-1.0, 1.0), (1.0, 1.0), (1.0, 2.1), (-1.0, 2.1))]

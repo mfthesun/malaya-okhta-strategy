@@ -36,7 +36,7 @@ module.exports = deck.map((page, index) => {
   if (page.kind === "cover") {
     box(0, 0, 1920, 1080, C.ink);
     t(page.title, 84, 72, 1610, 152, 118, "Bold", C.white);
-    icon("project-mark", 1690, 92, 116, "457EB4");
+    icon("project-mark", 1690, 92, 116, "A9D5F4");
     image(page.asset, 84, 249, 1752, 692, "FILL");
     t(page.body, 86, 982, 833, 64, 37, "Regular", "D7E5F4");
     t(page.source, 955, 997, 881, 45, 22, "Regular", "D7E5F4", page.url);
@@ -54,7 +54,7 @@ module.exports = deck.map((page, index) => {
       t(title, 157, y, 784, 79, 37, "Regular", C.white);
       line(84, y + 88, 943, y + 88, "526E8A");
     });
-    icon("project-mark", 876, 942, 58, "457EB4");
+    icon("project-mark", 876, 942, 58, "A9D5F4");
     t(page.source, 84, 983, 770, 72, 23, "Regular", "D7E5F4", page.url);
     return { title: page.title, art };
   }
@@ -139,9 +139,10 @@ module.exports = deck.map((page, index) => {
 
   if (page.kind === "mark") {
     box(84, 225, 900, 730, C.pale, 24);
-    icon("project-mark", 269, 336, 524);
-    t(page.lead, 1060, 404, 718, 78, 49, "Bold", C.blue);
-    paragraph(page.body, 1060, 503, 718, 260, 46);
+    icon("project-mark", 144, 431, 246);
+    t("Малая\nОхта", 435, 432, 470, 270, 107, "Bold", C.blue);
+    t(page.lead, 1060, 424, 718, 76, 48, "Bold", C.blue);
+    paragraph(page.body, 1060, 523, 718, 251, 43);
   }
 
   if (page.kind === "yard-axon") {
@@ -154,10 +155,12 @@ module.exports = deck.map((page, index) => {
   }
 
   if (page.kind === "neva-axon") {
-    t("Где на набережной", 84, 222, 1024, 58, 38, "Bold");
-    image(page.photo, 84, 282, 1055, 540, "FILL");
-    t("Как разместить опору и указатель", 1186, 222, 650, 58, 32, "Bold", C.blue);
-    image(page.asset, 1186, 282, 650, 540, "FILL");
+    [["Где на набережной", page.photo], ["Размещение на тротуаре", page.asset],
+      ["Опора и указатель", page.detail]].forEach(([head, visual], i) => {
+      const x = 84 + 595 * i;
+      t(head, x, 222, 550, 58, 33, "Bold", i === 0 ? C.ink : C.blue);
+      image(visual, x, 286, 560, 535, "FILL");
+    });
     page.items.forEach(([number, head, body], i) => {
       const x = 84 + 893 * i;
       dot(x, 870, 46, C.ink);
