@@ -53,7 +53,13 @@ def main():
                                   encoding="utf-8-sig").set_index("район").loc["Санкт-Петербург"]
     age_city_labels = [f"{100 * population_city[k] / population_city['всего, чел.']:.1f}%".replace(".", ",")
                        for k in age_groups.index]
+    review = (ROOT / "docs/source_review.md").read_text(encoding="utf-8")
+    cross_sections = [((637, 450), (689, 438)), ((696, 719), (719, 712))]
+    photo_widths = [round(((x2 - x1)**2 + (y2 - y1)**2)**0.5 * 170 / 1275)
+                    for (x1, y1), (x2, y2) in cross_sections]
     checks = {
+        "Оценка ширины покрытия у Невы по аэрофотосъемке": all(
+            f"около {width} м" in review for width in photo_widths),
         "Численность ВПН-2010 в диагностике": f"{count_2010:,}".replace(",", " ") in diagnostics,
         "Численность 01.01.2025 в диагностике и защите": all(
             f'{int(row["01.01.2025"]):,}'.replace(",", " ") in text

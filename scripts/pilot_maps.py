@@ -77,7 +77,11 @@ def yard_axonometry(houses, paths, court, streets):
 
     extent_geometries = gpd.GeoSeries([*houses.geometry, *paths.geometry, *streets, court], crs=CRS)
     pad = Polygon([local(x, y) for x, y in [(-5.4, -6.3), (5.4, -6.3), (5.4, 6.3), (-5.4, 6.3)]])
+    quiet = Polygon([local(x, y) for x, y in [(-5.4, -13), (5.4, -13), (5.4, -6.3), (-5.4, -6.3)]])
     walkway = paths.geometry.union_all()
+    assert quiet.distance(houses.geometry.union_all()) > 14
+    assert quiet.distance(walkway) > 0.6
+    assert all(quiet.distance(road) > 14 for road in streets)
     assert pad.distance(houses.geometry.union_all()) > 15
     assert pad.distance(walkway) > 1
     assert all(pad.distance(road) > 15 for road in streets)
@@ -107,7 +111,24 @@ def yard_axonometry(houses, paths, court, streets):
             gate = Point(local(-5.4, -1))
             gate_link = [project(*pt.coords[0]) for pt in (nearest_points(walkway, gate)[0], gate)]
             ax.plot(*zip(*gate_link), color="#175a9f", lw=2.5, zorder=2)
+            panel(-5.4, -13.0, 5.4, -6.3, "#b9c8ca", edge="#6d8a92")
+            quiet_gate = Point(local(-5.4, -10))
+            quiet_link = [project(*pt.coords[0]) for pt in (nearest_points(walkway, quiet_gate)[0], quiet_gate)]
+            ax.plot(*zip(*quiet_link), color="#175a9f", lw=2.5, zorder=2)
             panel(-5.4, -6.3, 5.4, 6.3, "#d8aa73", edge="#a87b48")
+            table = (-1.7, -10.4, 1.7, -8.8)
+            panel(*table, "#bb895b", 0.76, "#775238")
+            panel(-.55, -10.1, .55, -9.0, "#3c5671", 0.79, "#eef3f7")
+            for xx in (-1.45, 1.45):
+                ax.plot(*zip(*(project(*local(xx, -9.55), z) for z in (0, .76))),
+                        color="#60442f", lw=1.55, zorder=3)
+            for y in (-11.95, -7.85):
+                panel(-1.75, y - .27, 1.75, y + .27, "#704d32", .48, "#5c412d")
+                for x in (-1.7, 1.7):
+                    ax.plot(*zip(*(project(*local(x, y), z) for z in (.1, .78))),
+                            color="#415d76", lw=1.3, zorder=3)
+                ax.plot(*zip(*(project(*local(x, y + .28), .88) for x in (-1.65, 1.65))),
+                        color="#8c5d38", lw=1.75, zorder=3)
             for i in range(5):
                 for x in ([-2.9] if i % 2 == 0 else [-3.9, -1.9]):
                     panel(x, -3.7 + 1.55 * i, x + 1.25, -2.45 + 1.55 * i, "none", 0.05, "#fff6e3")
@@ -243,6 +264,34 @@ def aerial(center, filename, half_width=103, half_height=72):
     ctx.add_basemap(ax, crs=f"EPSG:{CRS}", source=xyz.Esri.WorldImagery, zoom=19, attribution=False)
     fig.savefig(OUT / filename, dpi=150)
     plt.close(fig)
+
+
+def river_context(center, approach, bank):
+    """Привязка предложения на исходной аэрофотосъемке у стыка дорожек."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    filename = "okkervil-context-source.jpg"
+    half_width, half_height = 119, 84
+    aerial(center, filename, half_width=half_width, half_height=half_height)
+    with Image.open(OUT / filename) as original:
+        image = original.convert("RGB")
+    w, h = image.size
+    drawing = ImageDraw.Draw(image)
+    font = ImageFont.truetype("DejaVuSans-Bold.ttf", 29)
+
+    def pixels(point):
+        return w / 2 + (point.x - center.x) * w / (2 * half_width), h / 2 - (point.y - center.y) * h / (2 * half_height)
+
+    for path, color in ((approach, "#246fbc"), (bank, "#39886e")):
+        vertices = [pixels(Point(pair)) for pair in path.coords]
+        drawing.line(vertices, fill="white", width=14, joint="curve")
+        drawing.line(vertices, fill=color, width=9, joint="curve")
+    x, y = pixels(center)
+    drawing.ellipse((x - 14, y - 14, x + 14, y + 14), fill=INK, outline="white", width=3)
+    drawing.line([(x, y), (x + 66, y - 44)], fill="white", width=3)
+    drawing.text((x + 67, y - 45), "Стык дорожек", fill="white", font=font, stroke_width=2, stroke_fill=INK)
+    image.save(OUT / "okkervil-context.jpg", quality=91, optimize=True)
+    (OUT / filename).unlink()
 
 
 def main():
@@ -456,6 +505,7 @@ def main():
     road_detail = substring(road_axis, max(0, road_at - 54), min(road_axis.length, road_at + 46))
     along = bank_path.project(junction)
     shore_walk = substring(bank_path, max(0, along - 73), min(bank_path.length, along + 53))
+    river_context(junction, substring(approach, max(0, approach.length - 78), approach.length), shore_walk)
     bank_axonometry("okkervil", junction, river.buffer(7), roads, buildings,
                     [(approach, BLUE), (shore_walk, GREEN)],
                     [approach.interpolate(0.76, normalized=True), shore_walk.interpolate(0.26, normalized=True)])
@@ -482,12 +532,15 @@ def main():
     promenade = substring(neva_route, neva_route.length - 1200, neva_route.length)
     view = promenade.interpolate(promenade.length)
     second = promenade.interpolate(promenade.length - 37)
-    rest_edge = Point(view.x - 0.7, view.y)
-    guide = Point(second.x - 0.7, second.y)
+    # Точки типовых предметов привязаны к краям покрытия на аэрофотосъемке.
+    rest_edge = Point(view.x + 0.6, view.y)
+    guide = Point(second.x + 2.4, second.y)
     assert not neva.covers(rest_edge) and not neva.covers(guide)
     bank_axonometry("neva", view, neva, roads, buildings, [(promenade, BLUE)], [rest_edge, guide],
                     furniture=(rest_edge, guide))
     aerial(view, "neva-aerial.jpg", half_width=85, half_height=60)
+    center = Point(view.x - 64, view.y - 21)
+    aerial(center, "neva-context-source.jpg", half_width=255, half_height=180)
     from PIL import Image, ImageDraw, ImageFont
 
     with Image.open(OUT / "neva-aerial.jpg") as original:
@@ -510,6 +563,26 @@ def main():
         marks.ellipse((tip[0] - 24, tip[1] - 24, tip[0] + 24, tip[1] + 24), fill=INK, outline="white", width=3)
         marks.text(tip, str(i), fill="white", font=font, anchor="mm")
     photo.save(OUT / "neva-aerial-annotated.jpg", quality=91, optimize=True)
+    with Image.open(OUT / "neva-context-source.jpg") as original:
+        photo = original.convert("RGB")
+    w, h = photo.size
+    marks = ImageDraw.Draw(photo)
+    def across(point):
+        return w / 2 + (point.x - center.x) * w / 510, h / 2 - (point.y - center.y) * h / 360
+    # Пространственная выноска на реальном снимке. Геометрию снимка не меняем.
+    photo_trace = [across(Point(xy)) for xy in substring(promenade, promenade.length - 196, promenade.length).coords]
+    marks.line(photo_trace, fill="white", width=11)
+    marks.line(photo_trace, fill="#1967ae", width=7)
+    for i, point in enumerate((rest_edge, guide), start=1):
+        x, y = across(point)
+        tip = (x - 83, y + (37 if i == 2 else -34))
+        marks.line([(x, y), tip], fill="white", width=4)
+        marks.ellipse((tip[0] - 25, tip[1] - 25, tip[0] + 25, tip[1] + 25), fill=INK, outline="white", width=3)
+        marks.text(tip, str(i), fill="white", font=font, anchor="mm")
+    marks.text(across(Point(view.x - 125, view.y - 35)), "Нева", fill="white", font=font,
+               stroke_width=2, stroke_fill=INK)
+    photo.save(OUT / "neva-context.jpg", quality=91, optimize=True)
+    (OUT / "neva-context-source.jpg").unlink()
     trace = gpd.GeoSeries([promenade], crs=CRS)
     trace.plot(ax=ax, color="white", lw=8, zorder=15)
     trace.plot(ax=ax, color=BLUE, lw=4.3, zorder=16)

@@ -36,7 +36,7 @@ module.exports = deck.map((page, index) => {
   if (page.kind === "cover") {
     box(0, 0, 1920, 1080, C.ink);
     t(page.title, 84, 72, 1610, 152, 118, "Bold", C.white);
-    icon("project-mark", 1690, 92, 116, "D7E5F4");
+    icon("project-mark", 1690, 92, 116, "457EB4");
     image(page.asset, 84, 249, 1752, 692, "FILL");
     t(page.body, 86, 982, 833, 64, 37, "Regular", "D7E5F4");
     t(page.source, 955, 997, 881, 45, 22, "Regular", "D7E5F4", page.url);
@@ -54,7 +54,7 @@ module.exports = deck.map((page, index) => {
       t(title, 157, y, 784, 79, 37, "Regular", C.white);
       line(84, y + 88, 943, y + 88, "526E8A");
     });
-    icon("project-mark", 876, 942, 58, "D7E5F4");
+    icon("project-mark", 876, 942, 58, "457EB4");
     t(page.source, 84, 983, 770, 72, 23, "Regular", "D7E5F4", page.url);
     return { title: page.title, art };
   }
@@ -140,26 +140,24 @@ module.exports = deck.map((page, index) => {
   if (page.kind === "mark") {
     box(84, 225, 900, 730, C.pale, 24);
     icon("project-mark", 269, 336, 524);
-    t(page.lead, 1060, 404, 718, 78, 54, "Bold", C.blue);
+    t(page.lead, 1060, 404, 718, 78, 49, "Bold", C.blue);
     paragraph(page.body, 1060, 503, 718, 260, 46);
   }
 
   if (page.kind === "yard-axon") {
     t("Существующий двор", 84, 224, 515, 57, 35, "Bold");
     t("Предложение", 682, 224, 515, 57, 35, "Bold", C.blue);
-    t("Игровая площадка", 1290, 224, 540, 57, 35, "Bold", C.blue);
+    t("Место для игр и отдыха", 1290, 224, 540, 57, 33, "Bold", C.blue);
     image(page.asset, 84, 310, 1198, 415, "FILL");
     image(page.detail, 1290, 291, 546, 534, "FILL");
     paragraph(page.body, 84, 894, 1710, 85, 35);
   }
 
   if (page.kind === "neva-axon") {
-    [["Проектная аксонометрия", page.asset], ["Существующая набережная", page.photo],
-      ["Опора и указатель", page.detail]].forEach(([head, visual], i) => {
-      const x = 84 + 595 * i;
-      t(head, x, 222, 550, 58, 32, "Bold", i === 1 ? C.ink : C.blue);
-      image(visual, x, 286, 560, 535, "FILL");
-    });
+    t("Где на набережной", 84, 222, 1024, 58, 38, "Bold");
+    image(page.photo, 84, 282, 1055, 540, "FILL");
+    t("Как разместить опору и указатель", 1186, 222, 650, 58, 32, "Bold", C.blue);
+    image(page.asset, 1186, 282, 650, 540, "FILL");
     page.items.forEach(([number, head, body], i) => {
       const x = 84 + 893 * i;
       dot(x, 870, 46, C.ink);
@@ -181,13 +179,21 @@ module.exports = deck.map((page, index) => {
     });
   }
 
-  if (["yard-render", "shore-render"].includes(page.kind)) {
-    [[page.kind === "yard-render" ? "Снимок двора" : "Существующая дорожка", page.asset], ["Предлагаемое благоустройство", page.proposal]].forEach(([head, photo], i) => {
+  if (page.kind === "yard-render") {
+    t("Существующий двор", 84, 223, 650, 61, 39, "Bold");
+    image(page.asset, 84, 288, 650, 574, "FILL");
+    t("Проектный вид с дорожки", 777, 223, 1055, 61, 39, "Bold", C.blue);
+    image(page.proposal, 777, 288, 1059, 574, "FILL");
+    t(page.lead, 84, 904, 1725, 89, 35, "Bold");
+  }
+
+  if (page.kind === "shore-render") {
+    [["Дорожки на аэрофотосъемке", page.asset], ["Как может выглядеть покрытие", page.proposal]].forEach(([head, photo], i) => {
       const x = 84 + i * 893;
-      t(head, x, 216, 848, 65, 42, "Bold", i ? C.blue : C.ink);
+      t(head, x, 216, 848, 65, 38, "Bold", i ? C.blue : C.ink);
       image(photo, x, 287, 846, 597, "FILL");
     });
-    t(page.lead, 84, 913, 1730, 80, 37, "Bold");
+    t(page.lead, 84, 911, 1730, 80, 35, "Bold");
   }
 
   if (["shore", "neva"].includes(page.kind)) {
