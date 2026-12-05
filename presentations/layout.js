@@ -7,8 +7,13 @@ const C = {
 };
 
 const tabs = ["Район", "Диагностика", "Концепция", "Мероприятия", "Реализация"];
-const tabStarts = ["locator", "population-fact", "concept", "quarter", "matrix"]
-  .map((kind) => deck.findIndex((page) => page.kind === kind) + 1);
+const tabStarts = [
+  deck.findIndex((page) => page.kind === "locator") + 1,
+  deck.findIndex((page) => page.section === 1) + 1,
+  deck.findIndex((page) => page.section === 2) + 1,
+  deck.findIndex((page) => page.section === 3) + 1,
+  deck.findIndex((page) => page.section === 4) + 1,
+];
 const tabIcons = ["map-pin", "building-2", "route", "signpost", "circle-check"];
 const shortWords = /(?<![\p{L}\p{N}])(?:в|во|к|ко|с|со|о|об|от|из|до|на|по|за|у|и|а|но|не|ни|для|при|под|над|без|или) +(?=[\p{L}\p{N}«])/giu;
 
@@ -362,19 +367,36 @@ module.exports = deck.map((page, index) => {
     t(page.body, 179, 857, 1610, 92, 38, "Regular", C.body);
   }
 
-  if (page.kind === "metrics") {
-    const cols = [110, 424, 1086];
+  if (page.kind === "metrics" || page.kind === "table4") {
+    const cols = [110, 460, 1110];
+    const headers = page.columns || ["Где", "Что проверяем до работ", "Какой результат хотим"];
     box(84, 222, 1752, 78, C.ink, 15);
-    ["Где", "Что проверяем до работ", "Какой результат хотим"].forEach((head, i) =>
-      t(head, cols[i], 239, [270, 610, 660][i], 54, 39, "Bold", C.white));
+    headers.forEach((head, i) =>
+      t(head, cols[i], 239, [320, 610, 640][i], 54, 36, "Bold", C.white));
     page.items.forEach(([place, before, target], i) => {
       const y = 312 + i * 147;
       box(84, y, 1752, 137, i % 2 ? "E6EFF8" : C.pale, 18);
-      t(place, cols[0], y + 18, 284, 109, 34, "Bold", C.blue);
-      paragraph(before, cols[1], y + 15, 613, 113, 32);
-      t(target, cols[2], y + 15, 710, 113, 32, "Bold");
+      t(place, cols[0], y + 18, 325, 109, 32, "Bold", C.blue);
+      paragraph(before, cols[1], y + 15, 615, 113, 30);
+      t(target, cols[2], y + 15, 685, 113, 30, "Bold");
     });
-    paragraph(page.body, 84, 913, 1740, 90, 32);
+    if (page.body) paragraph(page.body, 84, 913, 1740, 90, 32);
+  }
+
+  if (page.kind === "strategy-core") {
+    box(84, 218, 1752, 186, C.ink, 22);
+    t(page.lead, 120, 240, 1680, 56, 42, "Bold", C.white);
+    t(page.body, 120, 304, 1680, 88, 31, "Regular", "D7E5F4");
+    page.items.forEach(([glyph, head, body], i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = 84 + col * 894;
+      const y = 430 + row * 282;
+      box(x, y, 858, 258, i === 3 ? C.greenPale : C.pale, 20);
+      icon(glyph, x + 32, y + 30, 44, i === 3 ? C.green : C.blue);
+      t(head, x + 94, y + 32, 730, 52, 36, "Bold", i === 3 ? C.green : C.blue);
+      paragraph(body, x + 32, y + 98, 790, 140, 31);
+    });
   }
 
   return { title: page.title, art };

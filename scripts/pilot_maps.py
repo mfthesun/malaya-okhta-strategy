@@ -51,8 +51,8 @@ def marked(ax, geom, name, color=INK, shift=(5, 8)):
     label(ax, geom, name, shift)
 
 
-def finish(fig, ax, bounds, keys, file, credit=OSM):
-    clip = maptools.atlas_finish(fig, ax, bounds, keys, credit)
+def finish(fig, ax, bounds, keys, file, credit=OSM, use_basemap=False):
+    clip = maptools.atlas_finish(fig, ax, bounds, keys, credit, use_basemap=use_basemap)
     fig.canvas.draw()
     bounds = ax.get_window_extent()
     for text in ax.texts:
@@ -145,6 +145,9 @@ def yard_axonometry(houses, paths, court, streets):
             for y in np.linspace(-5.7, 5.7, 8):
                 ax.scatter(*project(*local(5.75, y), 0.5), s=25, facecolor="#65a073",
                            edgecolor="#3d6c49", lw=0.45, zorder=3)
+        street_mid = streets[0].interpolate(0.5, normalized=True)
+        ax.text(*project(street_mid.x, street_mid.y - 7), "Казанская ул.", size=10,
+                color="#495a6b", ha="center", va="top", path_effects=maptools.HALO, zorder=10)
         labels = {1890: "8", 451: "10", 1248: "12"}
         order = sorted(houses.index, key=lambda i: project(houses.loc[i].geometry.centroid.x,
                         houses.loc[i].geometry.centroid.y)[1], reverse=True)
@@ -172,10 +175,11 @@ def yard_axonometry(houses, paths, court, streets):
     plt.close(fig)
 
 
-def bank_axonometry(name, center, water, roads, buildings, paths, points, furniture=()):
+def bank_axonometry(name, center, water, roads, buildings, paths, points, furniture=(),
+                    half=(124, 93), green_layer=None, labels=()):
     """Контуры участка и существующие пути в одной параллельной проекции."""
-    west, south = center.x - 124, center.y - 93
-    east, north = center.x + 124, center.y + 93
+    west, south = center.x - half[0], center.y - half[1]
+    east, north = center.x + half[0], center.y + half[1]
     site = box(west, south, east, north)
 
     def project(x, y, z=0):
@@ -207,13 +211,19 @@ def bank_axonometry(name, center, water, roads, buildings, paths, points, furnit
         wall = [project(*first), project(*second), project(*second, -6), project(*first, -6)]
         ax.add_patch(DrawingPolygon(wall, facecolor="#c5d1db", edgecolor="#a3b2c0", lw=0.6, zorder=1))
     surface(site, "#e1e9da", "#a3b9b2")
+    if green_layer is not None:
+        park_geom = green_layer[green_layer.kind.isin(["park", "wood", "grass", "garden"])
+                                & green_layer.intersects(site)].geometry.union_all()
+        if not park_geom.is_empty:
+            surface(park_geom, "#cfe0c4", "#a9c29e", order=2)
     surface(water, "#8fc0da", "#6d9db7", order=3)
     for geom in roads[roads.highway.isin(["primary", "secondary", "tertiary", "residential"])
                       & roads.intersects(site)].geometry:
         trace(geom, "#adb6c2", 4, 4)
 
-    for geom in buildings[buildings.within(site)].geometry:
-        for poly in parts(geom):
+    for geom in buildings[buildings.intersects(site)].geometry:
+        clipped = geom.intersection(site)
+        for poly in parts(clipped):
             if poly.geom_type != "Polygon":
                 continue
             ring = list(orient(poly, sign=1.0).exterior.coords)
@@ -239,6 +249,10 @@ def bank_axonometry(name, center, water, roads, buildings, paths, points, furnit
         vertices = [project(sign.x, sign.y + dy, z) for dy, z in
                     ((-1.0, 1.0), (1.0, 1.0), (1.0, 2.1), (-1.0, 2.1))]
         ax.add_patch(DrawingPolygon(vertices, facecolor="#386491", edgecolor="#1b3452", lw=0.7, zorder=10))
+    for text, pt, color in labels:
+        x, y = project(pt.x, pt.y)
+        ax.text(x, y, text, ha="center", va="center", color=color, weight="bold",
+                size=12, path_effects=maptools.HALO, zorder=11)
     for i, point in enumerate(points, start=1):
         assert site.covers(point), (name, point.wkt)
         x, y = project(point.x, point.y)
@@ -292,6 +306,46 @@ def river_context(center, approach, bank):
     drawing.line([(x, y), (x + 66, y - 44)], fill="white", width=3)
     drawing.text((x + 67, y - 45), "Стык дорожек", fill="white", font=font, stroke_width=2, stroke_fill=INK)
     image.save(OUT / "okkervil-context.jpg", quality=91, optimize=True)
+    (OUT / filename).unlink()
+
+
+def river_plan(center, approach, bank):
+    """Проектная схема обновления покрытия строго по реальным трассам у Оккервиля."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    filename = "okkervil-plan-source.jpg"
+    half_width, half_height = 119, 84
+    aerial(center, filename, half_width=half_width, half_height=half_height)
+    with Image.open(OUT / filename) as original:
+        image = original.convert("RGB")
+    w, h = image.size
+    drawing = ImageDraw.Draw(image)
+    font = ImageFont.truetype("DejaVuSans-Bold.ttf", 26)
+
+    def pixels(point):
+        return w / 2 + (point.x - center.x) * w / (2 * half_width), h / 2 - (point.y - center.y) * h / (2 * half_height)
+
+    for path in (approach, bank):
+        vertices = [pixels(Point(pair)) for pair in path.coords]
+        drawing.line(vertices, fill="#8f8676", width=18, joint="curve")
+        drawing.line(vertices, fill="#e5ddd0", width=12, joint="curve")
+    x, y = pixels(center)
+    drawing.ellipse((x - 16, y - 16, x + 16, y + 16), fill="#e5ddd0", outline="#246fbc", width=4)
+    drawing.line([(x, y), (x + 56, y - 42)], fill="white", width=3)
+    drawing.text((x + 58, y - 46), "Стык покрытий\nбез перепада",
+                 fill="white", font=font, stroke_width=2, stroke_fill=INK)
+    sign_base = pixels(bank.interpolate(0.32, normalized=True))
+    sign_x, sign_y = sign_base[0] + 14, sign_base[1] - 14
+    drawing.rounded_rectangle((sign_x - 8, sign_y - 8, sign_x + 8, sign_y + 8),
+                              radius=2, fill="#1c4c7d", outline="white", width=2)
+    drawing.line([(sign_x, sign_y), (sign_x + 48, sign_y - 44)], fill="white", width=3)
+    drawing.text((sign_x + 50, sign_y - 54), "Низкий указатель\n(вне зоны сети 116)",
+                 fill="white", font=font, stroke_width=2, stroke_fill=INK)
+    mid_pt = pixels(bank.interpolate(0.14, normalized=True))
+    drawing.line([mid_pt, (mid_pt[0] - 42, mid_pt[1] + 42)], fill="white", width=3)
+    drawing.text((mid_pt[0] - 320, mid_pt[1] + 25), "Обновленное покрытие\nв существующей трассе",
+                 fill="white", font=font, stroke_width=2, stroke_fill=INK)
+    image.save(OUT / "okkervil-aerial-plan.jpg", quality=91, optimize=True)
     (OUT / filename).unlink()
 
 
@@ -372,7 +426,7 @@ def main():
     finish(fig, ax, (xmin - 1550, ymin, xmax, ymax),
            [Patch(facecolor="#d2dce3", edgecolor="#617582", label="Административный район"),
             Patch(facecolor="#79aae1", edgecolor=BLUE, label="Муниципальный округ"),
-            symbol(INK, "Дворцовая площадь")], "context")
+            symbol(INK, "Дворцовая площадь")], "context", use_basemap=True)
 
     fig, ax = base()
     houses = layer("house_age")
@@ -424,7 +478,8 @@ def main():
     name_water(ax, okhta, (30.4271, 59.942), "Охта", (14, 17))
     name_water(ax, river, (30.4331, 59.9293), "Оккервиль", (17, 11))
     finish(fig, ax, extent(gpd.GeoSeries([boundary.geometry.iloc[0], station], crs=CRS), 240),
-           [Line2D([], [], color=color, lw=3, label=name) for _, color, name in focus_paths],
+           [Line2D([], [], color=color, lw=3, label=name) for _, color, name in focus_paths]
+           + [Line2D([], [], color=outline, lw=1.5, ls="--", label="Граница МО Малая Охта")],
            "modules")
 
     focus = extent(gpd.GeoSeries([quarter.iloc[0], places["library"], places["metro"], station], crs=CRS), 205)
@@ -448,7 +503,7 @@ def main():
         if mode == "routes":
             route.plot(ax=ax, color="white", linewidth=6, zorder=13)
             route.plot(ax=ax, color=BLUE, linewidth=3.2, zorder=14)
-            marked(ax, places["quarter"], "1  Выход из дворов", shift=(7, 24))
+            marked(ax, places["quarter"], "1  Выход из дворов", shift=(-20, 28))
             mid = route.geometry.iloc[0].interpolate(0.62, normalized=True)
             marked(ax, mid, "2  Тротуары и переходы", shift=(-7, -15))
             marked(ax, places["okkervil"], "3  Выход к дорожке", shift=(7, 5))
@@ -461,9 +516,16 @@ def main():
             keys.append(Patch(facecolor="#a1aeaa", edgecolor="#82918c", label="Контуры зданий"))
             bounds = extent(quarter, 155)
         else:
+            yard_links = gpd.clip(roads[roads.highway.isin(["service", "footway", "path"])], quarter)
+            yard_links.plot(ax=ax, color="#6f8294", linewidth=0.9, zorder=8)
+            bank_zone = river.buffer(45)
+            bank_walks = gpd.clip(roads[roads.highway.isin(["footway", "path"])], bank_zone)
+            bank_walks.plot(ax=ax, color="#1f6e50", linewidth=2.1, zorder=12)
             marked(ax, places["metro"], "Новочеркасская", INK, (6, 9))
             marked(ax, station, "Ладожская", INK, (-6, 11))
-            keys += [symbol(INK, "Станция метро")]
+            keys += [Line2D([], [], color="#6f8294", lw=1.2, label="Дворовые проезды"),
+                     Line2D([], [], color="#1f6e50", lw=2.1, label="Береговая дорожка"),
+                     symbol(INK, "Станция метро")]
             bounds = focus
         finish(fig, ax, bounds, keys, mode, OSM + " · СПб ГБУ «Ленсвет»")
 
@@ -476,7 +538,7 @@ def main():
     yard_path.plot(ax=ax, color=BLUE, ls="--", lw=3.2, zorder=20)
     rest = xy(30.42629, 59.92608)
     ax.scatter(rest.x, rest.y, s=145, facecolor=GREEN, edgecolor="white", zorder=21)
-    label(ax, rest, "Тихая зона двора", (8, 9), 12)
+    label(ax, rest, "Тихая зона двора", (-18, -18), 12, GREEN)
     for id_, number, shift in ((1248, "12", (8, 1)), (451, "10", (6, -3)), (1890, "8", (-15, 8))):
         label(ax, addressed.loc[id_].geometry.representative_point(), f"дом {number}", shift, 12)
     aerial(xy(30.4262, 59.92604), "kazanskaya-aerial.jpg")
@@ -489,42 +551,45 @@ def main():
             symbol(GREEN, "Предлагаемая тихая зона")], "yard", OSM + " · © how-old-is-this.house, ODbL")
 
     fig, ax = base(True)
-    bank_path = by_id[1316335681]
-    full_route = route.geometry.iloc[0]
-    vertices = [Point(xy) for xy in full_route.coords]
-    last_before = next(i for i in reversed(range(len(vertices))) if vertices[i].distance(bank_path) > 0.3)
-    junction = vertices[last_before + 1]
-    assert junction.distance(bank_path) < 0.05 and full_route.project(junction) < full_route.length
-    at = full_route.project(junction)
+    # Юго-западный берег Оккервиля (сторона Квартала 31 и ЗНОП № 7084)
+    bank_path = by_id[1444137225]
+    approach_link = by_id[1444137224]
+    service_path = by_id[602043465]
+    junction = nearest_points(bank_path, approach_link)[0]
+    assert junction.distance(bank_path) < 1.0
+    conn_pt = nearest_points(service_path, approach_link)[0]
+    conn_pos = service_path.project(conn_pt)
+    service_seg = substring(service_path, max(0, conn_pos - 70), min(service_path.length, conn_pos + 70))
+    approach = linemerge([service_seg, approach_link])
     road_axis = street(438398868, 438398865)
-    leg = substring(full_route, max(0, at - 215), at)
-    connection, on_road = nearest_points(leg, by_id[438398865])
-    start = full_route.project(connection)
-    assert connection.distance(on_road) < 9 and 110 < at - start < 200
-    approach = substring(full_route, max(0, start - 11), at)
+    _, on_road = nearest_points(junction, road_axis)
     road_at = road_axis.project(on_road)
-    road_detail = substring(road_axis, max(0, road_at - 54), min(road_axis.length, road_at + 46))
+    road_detail = substring(road_axis, max(0, road_at - 65), min(road_axis.length, road_at + 55))
     along = bank_path.project(junction)
-    shore_walk = substring(bank_path, max(0, along - 73), min(bank_path.length, along + 53))
-    river_context(junction, substring(approach, max(0, approach.length - 78), approach.length), shore_walk)
+    shore_walk = substring(bank_path, max(0, along - 90), min(bank_path.length, along + 90))
+    river_context(junction, approach_link, shore_walk)
+    river_plan(junction, approach_link, shore_walk)
     bank_axonometry("okkervil", junction, river.buffer(7), roads, buildings,
                     [(approach, BLUE), (shore_walk, GREEN)],
-                    [approach.interpolate(0.76, normalized=True), shore_walk.interpolate(0.26, normalized=True)])
+                    [approach_link.interpolate(0.45, normalized=True), shore_walk.interpolate(0.32, normalized=True)],
+                    half=(110, 82), green_layer=green,
+                    labels=[("Оккервиль", Point(junction.x + 28, junction.y + 18), "#316782"),
+                            ("Квартал 31", Point(junction.x - 45, junction.y - 25), "#4f5e6e")])
     road_color = "#655a6f"
     for geom, color in ((road_detail, road_color), (shore_walk, GREEN), (approach, BLUE)):
         trace = gpd.GeoSeries([geom], crs=CRS)
         trace.plot(ax=ax, color="white", lw=9, zorder=13)
         trace.plot(ax=ax, color=color, lw=5.1, zorder=14)
     ax.scatter(junction.x, junction.y, s=153, facecolor=INK, edgecolors="white", linewidth=1.6, zorder=29)
-    label(ax, junction, "Стык дорожек", (22, 15), 15, INK)
-    label(ax, approach.interpolate(0.52, normalized=True), "Подход от улицы", (18, -9), 13, BLUE)
+    label(ax, junction, "Стык дорожек", (20, -18), 15, INK)
+    label(ax, approach_link.interpolate(0.5, normalized=True), "Подход от квартала", (-16, -18), 13, BLUE)
     label(ax, on_road, "Гранитная улица", (-15, -14), 14, road_color)
-    label(ax, shore_walk.interpolate(0.12, normalized=True), "Дорожка вдоль берега", (-8, 20), 13, GREEN)
+    label(ax, shore_walk.interpolate(0.18, normalized=True), "Дорожка вдоль берега", (-12, 22), 13, GREEN)
     name_water(ax, river, gpd.GeoSeries([junction], crs=CRS).to_crs(4326).iloc[0].coords[0],
-               "Оккервиль", (-18, -21))
+               "Оккервиль", (18, 18))
     finish(fig, ax, extent(gpd.GeoSeries([approach, shore_walk, road_detail], crs=CRS), 63),
            [Line2D([], [], color=road_color, lw=4, label="Гранитная улица"),
-            Line2D([], [], color=BLUE, lw=4, label="Подход от улицы"),
+            Line2D([], [], color=BLUE, lw=4, label="Подход от квартала"),
             Line2D([], [], color=GREEN, lw=4, label="Дорожка вдоль берега"),
             symbol(INK, "Стык дорожек")], "shore", OSM + " · СПб ГБУ «Мостотрест»")
 
@@ -538,7 +603,9 @@ def main():
     guide = Point(second.x + 2.4, second.y)
     assert not neva.covers(rest_edge) and not neva.covers(guide)
     bank_axonometry("neva", view, neva, roads, buildings, [(promenade, BLUE)], [rest_edge, guide],
-                    furniture=(rest_edge, guide))
+                    furniture=(rest_edge, guide), half=(72, 54), green_layer=green,
+                    labels=[("Нева", Point(view.x - 36, view.y - 10), "#316782"),
+                            ("Малоохтинская наб.", Point(view.x + 44, view.y - 12), "#4f5e6e")])
     aerial(view, "neva-aerial.jpg", half_width=85, half_height=60)
     center = Point(view.x - 64, view.y - 21)
     aerial(center, "neva-context-source.jpg", half_width=255, half_height=180)
@@ -609,7 +676,7 @@ def main():
     path.plot(ax=ax, color="white", linewidth=6, zorder=13)
     path.plot(ax=ax, color=AMBER, linewidth=3.5, zorder=14)
     marked(ax, places["metro"], "Выход «Новочеркасской»", INK, (5, 10))
-    marked(ax, places["library"], "«Малоохтинская»", AMBER, (6, -15))
+    marked(ax, places["library"], "«Малоохтинская»", AMBER, (18, 10))
     for street_name, approx, shift in (
         ("Новочеркасский проспект", (30.41515, 59.92725), (-17, 15)),
         ("Таллинская улица", (30.41468, 59.92496), (-14, -22)),

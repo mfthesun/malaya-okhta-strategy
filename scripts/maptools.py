@@ -39,7 +39,6 @@ TITLE_WRAP, LABEL_WRAP = 34, 34
 ATTR_LOC = (0.985, 0.014)
 # Подложки Esri только без подписей: надписи на картах — наши и на русском.
 BASEMAPS = {
-    # публичный CartoDB Positron без подписей, @2x — двойное разрешение тайлов
     "positron": (xyz.Esri.WorldGrayCanvas,
                  "© Esri, World Gray Canvas; источники: Esri, HERE, Garmin, FAO, NOAA, USGS"),
     "relief": (xyz.Esri.WorldShadedRelief, "© Esri, World Shaded Relief; источник: Esri"),
@@ -181,12 +180,16 @@ def finish(fig, ax, extent, handles, title="Условные обозначен�
                    handlelength=2.2)
 
 
-def atlas_finish(fig, ax, extent, handles, credit):
+def atlas_finish(fig, ax, extent, handles, credit, use_basemap=False):
     """Общая плашка масштаба и легенды внутри рамки, вне поля с геометрией."""
     ax._maptools_rect = (0.025, 0.173, 0.95, 0.803)
     set_extent(ax, *extent)
     xlim, ylim = ax.get_xlim(), ax.get_ylim()
-    basemap(ax, style="gray", zoom=None)
+    if use_basemap:
+        basemap(ax, style="gray", zoom=None)
+    else:
+        ax.add_patch(Rectangle((xlim[0], ylim[0]), xlim[1] - xlim[0], ylim[1] - ylim[0],
+                               facecolor="#f2f5f7", edgecolor="none", zorder=-10))
     ax.set_xlim(xlim); ax.set_ylim(ylim)
     north_arrow(ax, loc=(0.051, 0.86), fontsize=12, grid=True)
     x0, x1 = ax.get_xlim()
