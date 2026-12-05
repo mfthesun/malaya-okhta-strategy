@@ -51,12 +51,12 @@ module.exports = deck.map((page, index) => {
   if (page.kind === "closing") {
     box(0, 0, 1920, 1080, C.ink);
     image(page.asset, 1010, 0, 910, 1080, "FILL");
-    t(page.title, 84, 76, 840, 290, 116, "Bold", C.white);
-    t(page.lead, 84, 391, 805, 70, 42, "Bold", "B8D8FC");
+    t(page.title, 84, 76, 860, 220, 92, "Bold", C.white);
+    t(page.lead, 84, 318, 850, 130, 36, "Bold", "B8D8FC");
     page.items.forEach(([glyph, title], i) => {
-      const y = 519 + 113 * i;
+      const y = 505 + 115 * i;
       icon(glyph, 86, y + 3, 46, "A7D2FC");
-      t(title, 157, y, 784, 79, 37, "Regular", C.white);
+      t(title, 157, y, 784, 79, 36, "Regular", C.white);
       line(84, y + 88, 943, y + 88, "526E8A");
     });
     icon("project-mark", 876, 942, 58, "A9D5F4");
@@ -73,7 +73,9 @@ module.exports = deck.map((page, index) => {
     icon(tabIcons[i], x + 13, 36, 28, color);
     t(section, x + 57, 33, 208, 39, 28, active ? "Bold" : "Regular", color, tabStarts[i]);
   });
-  t(page.title, 84, 103, 1750, 103, page.title.length > 41 ? 60 : 66, "Bold");
+  const titleSize = page.title.length > 60 ? 46 : page.title.length > 52 ? 50 : page.title.length > 40 ? 54 : 60;
+  const titleY = 103 + Math.round((60 - titleSize) * 0.45);
+  t(page.title, 84, titleY, 1750, 95, titleSize, "Bold");
   icon("project-mark", 1582, 30, 48, C.blue);
   image("itmo.png", 1694, 28, 142, 57);
   line(84, 1013, 1836, 1013);
@@ -339,48 +341,51 @@ module.exports = deck.map((page, index) => {
   }
 
   if (page.kind === "matrix") {
-    const xs = [102, 364, 1020];
-    box(84, 214, 1752, 75, C.ink, 22);
-    ["Где", "Что проверить", "Что сделать"].forEach((meta, i) =>
-      t(meta, xs[i], 229, [250, 602, 775][i], 53, 36, "Bold", C.white));
+    const xs = [110, 480, 1080];
+    const ws = [345, 575, 730];
+    const headers = page.columns || ["Площадка", "Заказчик и правовой контур", "Проектное решение"];
+    box(84, 214, 1752, 72, C.ink, 22);
+    headers.forEach((meta, i) =>
+      t(meta, xs[i], 232, ws[i], 44, 30, "Bold", C.white));
     page.items.forEach(([glyph, place, owner, action], i) => {
-      const y = 302 + i * 220;
-      box(84, y, 1752, 207, i % 2 === 0 ? C.pale : "E1EAF5", 22);
-      icon(glyph, xs[0], y + 35, 50);
-      t(place, xs[0], y + 102, 250, 72, 36, "Bold", C.blue);
-      t(owner, xs[1], y + 54, 602, 150, 43, "Bold");
-      paragraph(action, xs[2], y + 49, 774, 157, 39);
+      const y = 298 + i * 224;
+      box(84, y, 1752, 210, i % 2 === 0 ? C.pale : "E1EAF5", 22);
+      icon(glyph, xs[0], y + 26, 42);
+      t(place, xs[0], y + 82, ws[0], 110, 29, "Bold", C.blue);
+      t(owner, xs[1], y + 28, ws[1], 165, 30, "Bold");
+      paragraph(action, xs[2], y + 28, ws[2], 165, 28);
     });
   }
 
   if (page.kind === "timeline") {
-    line(149, 386, 1734, 386, C.blue, 5);
+    line(149, 368, 1734, 368, C.blue, 5);
     page.items.forEach(([date, head, body], i) => {
       const x = 84 + i * 596;
-      t(date, x, 252, 540, 89, 59, "Bold", C.blue);
-      dot(x + 48, 369, 38, C.blue);
-      t(head, x, 441, 540, 130, 54, "Bold");
-      paragraph(body, x, 586, 512, 206, 40);
+      t(date, x, 248, 540, 76, 54, "Bold", C.blue);
+      dot(x + 48, 351, 34, C.blue);
+      t(head, x, 418, 540, 68, 46, "Bold");
+      paragraph(body, x, 494, 528, 310, 32);
     });
-    box(84, 828, 1752, 128, C.pale, 20);
-    icon("circle-check", 111, 863, 49);
-    t(page.body, 179, 857, 1610, 92, 38, "Regular", C.body);
+    box(84, 834, 1752, 132, C.pale, 20);
+    icon("circle-check", 111, 874, 49);
+    t(page.body, 179, 856, 1620, 96, 30, "Regular", C.body);
   }
 
   if (page.kind === "metrics" || page.kind === "table4") {
-    const cols = [110, 460, 1110];
-    const headers = page.columns || ["Где", "Что проверяем до работ", "Какой результат хотим"];
-    box(84, 222, 1752, 78, C.ink, 15);
+    const cols = [110, 505, 1140];
+    const ws = [370, 610, 670];
+    const headers = page.columns || ["Пилотный узел", "Исходное состояние", "Целевой результат 2029"];
+    box(84, 222, 1752, 72, C.ink, 15);
     headers.forEach((head, i) =>
-      t(head, cols[i], 239, [320, 610, 640][i], 54, 36, "Bold", C.white));
+      t(head, cols[i], 240, ws[i], 44, 30, "Bold", C.white));
     page.items.forEach(([place, before, target], i) => {
-      const y = 312 + i * 147;
-      box(84, y, 1752, 137, i % 2 ? "E6EFF8" : C.pale, 18);
-      t(place, cols[0], y + 18, 325, 109, 32, "Bold", C.blue);
-      paragraph(before, cols[1], y + 15, 615, 113, 30);
-      t(target, cols[2], y + 15, 685, 113, 30, "Bold");
+      const y = 306 + i * 148;
+      box(84, y, 1752, 138, i % 2 ? "E6EFF8" : C.pale, 18);
+      t(place, cols[0], y + 18, ws[0], 110, 28, "Bold", C.blue);
+      paragraph(before, cols[1], y + 18, ws[1], 110, 27);
+      t(target, cols[2], y + 18, ws[2], 110, 27, "Bold");
     });
-    if (page.body) paragraph(page.body, 84, 913, 1740, 90, 32);
+    if (page.body) paragraph(page.body, 84, 912, 1752, 84, 29);
   }
 
   if (page.kind === "strategy-core") {
